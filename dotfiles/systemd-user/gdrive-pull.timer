@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly Google Drive pull
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5m
+OnStartupSec=2m
+
+[Install]
+WantedBy=timers.target

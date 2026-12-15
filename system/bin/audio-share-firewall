@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Root half of audio-share for Arch Linux (native nftables `inet filter audio_share` chain).
+# Installed at /usr/local/libexec/audio-share-firewall and invoked via narrow NOPASSWD sudo.
+set -euo pipefail
+
+tag="audio-share"
+
+usage() {
+  echo "usage: audio-share-firewall open <interface> <port>"
+  echo "       audio-share-firewall close"
+}
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "audio-share-firewall: must run as root" >&2
+  exit 1
+fi
+
+if ! nft list chain inet filter audio_share >/dev/null 2>&1; then
+  echo "audio-share-firewall: nftables chain 'inet filter audio_share' not found -- is nftables.service active?" >&2
+  exit 1
+fi
+
+case "${1:-}" in
+  open)
+    iface="${2:-}"
+    port="${3:-}"
+    if [ -z "$iface" ] || [ -z "$port" ]; then
+      usage >&2
+      exit 1
+    fi
+    case "$port" in
+      ""|*[!0-9]*) echo "audio-share-firewall: invalid port '$port'" >&2; exit 1 ;;
+    esac
+
+    for proto in tcp udp; do
+      nft add rule inet filter audio_share \
+        iifname "$iface" "$proto" dport "$port" accept comment "\"$tag\""
+    done
+    echo "opened ${port}/tcp and ${port}/udp on ${iface} (nftables)"
+    ;;
+
+  close)
+    handles="$(nft -a list chain inet filter audio_share \
+      | grep -F "comment \"$tag\"" \
+      | awk '{ print $NF }' || true)"
+    removed=0
+    for handle in $handles; do
+      nft delete rule inet filter audio_share handle "$handle"
+      removed=$((removed + 1))
+    done
+
+    if [ "$removed" -eq 0 ]; then
+      echo "no $tag rules were present (nftables)"
+    else
+      echo "removed $removed $tag rule(s) (nftables)"
+    fi
+    ;;
+
+  *)
+    usage >&2
+    exit 1
+    ;;
+esac

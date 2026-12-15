@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Ported from nixos/wayvnc.nix
+set -euo pipefail
+
+waybarSignal=8
+
+for pid in $(pgrep -x wayvnc || true); do
+  uid="$(stat -c %u "/proc/$pid" 2>/dev/null || true)"
+  [ -n "$uid" ] || continue
+  rt="/run/user/$uid"
+  [ -d "$rt" ] || continue
+
+  kill "$pid" 2>/dev/null || true
+  rm -f "$rt/wayvnc.pid"
+  touch "$rt/wayvnc.suspended"
+  chown "$uid" "$rt/wayvnc.suspended" 2>/dev/null || true
+
+  pkill -RTMIN+${waybarSignal} -u "$uid" waybar 2>/dev/null || true
+done
+
+for _ in $(seq 1 40); do
+  pgrep -x wayvnc >/dev/null || break
+  sleep 0.05
+done

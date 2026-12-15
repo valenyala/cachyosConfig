@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Ported from nixos/sunshine.nix
+set -euo pipefail
+
+outputName="sunshine"
+waybarSignal=9
+
+rt="${XDG_RUNTIME_DIR:-/tmp}"
+namefile="$rt/sunshine.output"
+geomfile="$rt/sunshine.geometry"
+
+note() {
+  notify-send -a sunshine "$1" "${2:-}" || true
+}
+
+refresh_waybar() {
+  pkill -RTMIN+${waybarSignal} waybar 2>/dev/null || true
+}
+
+output_exists() {
+  hyprctl -j monitors all | jq -e --arg n "$outputName" 'any(.[]; .name == $n)' >/dev/null
+}
+
+exec >>"$rt/sunshine-screen.log" 2>&1
+echo "--- $(date -Is) screen-down ---"
+
+if output_exists; then
+  hyprctl output remove "$outputName" >/dev/null
+fi
+
+rm -f "$namefile" "$geomfile"
+
+virtual-screens-place || true
+
+refresh_waybar
+note "Moonlight disconnected" "The virtual screen is gone."

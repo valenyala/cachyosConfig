@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Ported from lib/virtual-screens.nix
+# Places headless virtual outputs (sunshine, wayvnc) left-to-right directly under HDMI-A-1.
+set -euo pipefail
+
+rt="${XDG_RUNTIME_DIR:-/tmp}"
+originX=1536
+originY=900
+order=(sunshine wayvnc)
+
+note() {
+  notify-send -a virtual-screens "$1" "${2:-}" || true
+}
+
+monitors() {
+  hyprctl -j monitors all
+}
+
+exists() {
+  monitors | jq -e --arg n "$1" 'any(.[]; .name == $n)' >/dev/null
+}
+
+logical_width() {
+  monitors | jq -r --arg n "$1" '.[] | select(.name==$n) | (.width / .scale) | round'
+}
+
+place() {
+  local name="$1"
+  local rule="hl.monitor({ output = \"$name\", mode = \"$2\", position = \"$4\", scale = \"$3\" })"
+
+  hyprctl eval "$rule" >/dev/null
+
+  local stable=0 got=""
+  for _ in $(seq 1 150); do
+    got="$(monitors | jq -r --arg n "$name" '.[] | select(.name==$n) | "\(.x)x\(.y)"')"
+
+    if [ "$got" = "$4" ]; then
+      stable=$((stable + 1))
+      if [ "$stable" -ge 10 ]; then
+        return 0
+      fi
+    else
+      stable=0
+      hyprctl eval "$rule" >/dev/null
+    fi
+
+    sleep 0.1
+  done
+
+  echo "virtual-screens-place: $name would not stay at $4 (now at ${got:-?})" >&2
+  note "Virtual screen misplaced" "$name is at ${got:-?}, wanted $4."
+  return 1
+}
+
+x=$originX
+rc=0
+
+for svc in "${order[@]}"; do
+  name="$(cat "$rt/$svc.output" 2>/dev/null || true)"
+  [ -n "$name" ] || continue
+
+  exists "$name" || continue
+
+  geometry="$(cat "$rt/$svc.geometry" 2>/dev/null || true)"
+  mode="${geometry%% *}"
+  scale="${geometry##* }"
+  if [ -z "$mode" ] || [ "$mode" = "$scale" ]; then
+    echo "virtual-screens-place: no geometry recorded for $svc, leaving $name alone" >&2
+    rc=1
+    continue
+  fi
+
+  place "$name" "$mode" "$scale" "${x}x${originY}" || rc=1
+
+  width="$(logical_width "$name")"
+  x=$((x + width))
+done
+
+exit "$rc"

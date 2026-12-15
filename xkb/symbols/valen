@@ -1,0 +1,35 @@
+// Spanish accents on the Dvorak home row: the only six keys that differ from
+// xkeyboard-config's us(dvorak-alt-intl). Everything else -- the euro sign, the
+// umlauts, ç, ß, the dead keys, the AltGr switch -- is inherited by the include
+// below and stays whatever upstream says it is.
+//
+// This is a layout of its own (`valen`) rather than a patched `us` on purpose.
+// A file named `us` in this tree would shadow xkeyboard-config's for the whole
+// system, and then a section here could not include its upstream twin: the
+// include resolves back to this file. libxkbcommon happens to fall through to
+// the next tree for sections it cannot find, but ckbcomp -- which builds the
+// tty keymap in nixos/configuration.nix -- does not, and loops until it is
+// killed. Under a distinct name nothing is shadowed and both compilers agree.
+//
+// Layout name is referenced by: nixos/configuration.nix (X11 + console.keyMap),
+// programs/hypr/hyprland.conf, nixos/greeter.nix, scripts/dvorak.sh.
+
+default partial alphanumeric_keys
+xkb_symbols "dvorak-alt-intl" {
+
+    include "us(dvorak-alt-intl)"
+    name[Group1]= "English (Dvorak, alt. intl., ES accents)";
+
+    // AltGr for the accented letter, AltGr+Shift for its capital.
+
+    // ñ takes the p key. Upstream has ë / dead_cedilla here.
+    key <AD04> { [         p,       P,      ntilde,      Ntilde ] };
+
+    // á é í ó ú straight down the aoeui home row. Upstream has the circumflex
+    // and grave set (à ô é û î) here, unshifted only -- no capitals.
+    key <AC01> { [         a,       A,      aacute,      Aacute ] };
+    key <AC02> { [         o,       O,      oacute,      Oacute ] };
+    key <AC03> { [         e,       E,      eacute,      Eacute ] };
+    key <AC04> { [         u,       U,      uacute,      Uacute ] };
+    key <AC05> { [         i,       I,      iacute,      Iacute ] };
+};

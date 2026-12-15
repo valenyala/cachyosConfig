@@ -1,0 +1,13 @@
+[Unit]
+Description=Stage random per-monitor wallpapers for the login greeter
+After=local-fs.target
+Before=greetd.service
+
+[Service]
+Type=oneshot
+Environment=WALLDIR=/home/valenyala/Wallpapers
+Environment=DEST=/var/lib/greeter-wallpapers
+ExecStart=/usr/local/libexec/greeter/stage-wallpapers.sh
+
+[Install]
+WantedBy=greetd.service

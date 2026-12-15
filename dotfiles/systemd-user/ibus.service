@@ -1,0 +1,13 @@
+[Unit]
+Description=IBus input method panel and daemon (Wayland-only, no X11 DISPLAY)
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+UnsetEnvironment=DISPLAY
+ExecStart=%h/.config/cachyos/dotfiles/hypr/scripts/ibus-session.sh
+ExecStartPost=%h/.config/cachyos/dotfiles/hypr/scripts/ibus-engine.sh
+Restart=always
+RestartSec=1
+TimeoutStartSec=60

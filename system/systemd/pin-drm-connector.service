@@ -1,0 +1,10 @@
+[Unit]
+Description=Pin DP-1 as connected so monitor sleep is not seen as unplug
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/pin-drm-connector
+
+[Install]
+WantedBy=multi-user.target

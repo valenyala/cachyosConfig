@@ -1,0 +1,251 @@
+/* Catppuccin Mocha — waybar style
+ * Clean, minimal, consistent module pills
+ */
+
+@define-color base      #1e1e2e;
+@define-color mantle    #181825;
+@define-color crust     #11111b;
+
+@define-color text      #cdd6f4;
+@define-color subtext0  #a6adc8;
+@define-color subtext1  #bac2de;
+@define-color overlay0  #6c7086;
+
+@define-color surface0  #313244;
+@define-color surface1  #45475a;
+
+@define-color mauve     #cba6f7;
+@define-color lavender  #b4befe;
+@define-color blue      #89b4fa;
+@define-color teal      #94e2d5;
+@define-color sky       #89dceb;
+@define-color green     #a6e3a1;
+@define-color yellow    #f9e2af;
+@define-color peach     #fab387;
+@define-color red       #f38ba8;
+
+* {
+    all: unset;
+    font-family: "JetBrainsMono Nerd Font";
+    font-size: 14px;
+}
+
+window#waybar {
+    background-color: rgba(30, 30, 46, 0.75);
+    border-bottom: 1px solid rgba(148, 226, 213, 0.4);
+}
+
+tooltip {
+    background-color: @mantle;
+    border: 1px solid @surface0;
+    border-radius: 8px;
+    padding: 6px 10px;
+}
+
+tooltip label {
+    color: @text;
+}
+
+menu {
+    background-color: @mantle;
+    border: 1px solid @surface0;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+menu menuitem {
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: @subtext1;
+}
+
+menu menuitem:hover {
+    background-color: @surface1;
+    color: @subtext0;
+}
+
+/* ---------- shared module pill ---------- */
+
+#custom-launcher,
+#workspaces,
+#window,
+#custom-killwindow,
+#clock,
+#pulseaudio,
+#network,
+#cpu,
+#memory,
+#custom-gpu,
+#custom-vnc,
+#custom-sunshine,
+#tray {
+    color: @text;
+    padding: 4px 12px;
+    margin: 4px 3px;
+    border-radius: 10px;
+}
+
+/* ---------- launcher ---------- */
+
+#custom-launcher {
+    color: @blue;
+    background-color: rgba(137, 180, 250, 0.15);
+    font-size: 18px;
+    padding: 2px 12px;
+    margin-left: 6px;
+    transition: all 0.2s ease-in-out;
+}
+
+#custom-launcher:hover {
+    color: @crust;
+    background-color: @blue;
+}
+
+/* ---------- workspaces ---------- */
+
+#workspaces {
+    padding: 2px 6px;
+}
+
+#workspaces button {
+    padding: 2px 8px;
+    margin: 2px;
+    border-radius: 8px;
+    color: @subtext1;
+    font-size: 20px;
+    transition: all 0.2s ease-in-out;
+}
+
+#workspaces button.empty {
+    color: @overlay0;
+}
+
+#workspaces button.active {
+    color: @mauve;
+    font-weight: bold;
+}
+
+#workspaces button.urgent {
+    background-color: @red;
+    color: @crust;
+}
+
+/* ---------- focused window title + close button ---------- */
+
+#window {
+    color: @subtext1;
+    background-color: rgba(49, 50, 68, 0.5);
+    margin-right: 0;
+    border-radius: 10px 0 0 10px;
+}
+
+#window.empty {
+    color: @overlay0;
+    background-color: transparent;
+}
+
+#custom-killwindow {
+    color: @red;
+    background-color: rgba(49, 50, 68, 0.5);
+    margin-left: 0;
+    padding: 4px 10px;
+    border-radius: 0 10px 10px 0;
+    transition: all 0.2s ease-in-out;
+}
+
+#custom-killwindow:hover {
+    color: @crust;
+    background-color: @red;
+}
+
+/* ---------- hardware group (CPU handle + hover drawer) ---------- */
+
+/* The group box itself is just a container -- no pill of its own. */
+#hardware {
+    background-color: transparent;
+    padding: 0;
+    margin: 0;
+}
+
+/* Revealed pills (GPU, RAM, network) slide out beside the CPU handle. Trim the
+ * side margin so they sit tight together instead of spread out. */
+.hw-drawer {
+    margin-left: 0;
+    margin-right: 2px;
+}
+
+/* ---------- per-module colors (right side) ---------- */
+
+#pulseaudio {
+    color: @green;
+    background-color: rgba(166, 227, 161, 0.15);
+}
+
+#pulseaudio.muted {
+    color: @overlay0;
+    background-color: rgba(108, 112, 134, 0.15);
+}
+
+#cpu {
+    color: @mauve;
+    background-color: rgba(203, 166, 247, 0.15);
+}
+
+#memory {
+    color: @lavender;
+    background-color: rgba(180, 190, 254, 0.15);
+}
+
+#custom-gpu {
+    color: @peach;
+    background-color: rgba(250, 179, 135, 0.15);
+}
+
+/* Only ever rendered while the virtual screen is up -- wayvnc-status returns
+ * an empty text otherwise, which hides the module. Green so it reads as
+ * "something is being served from here". */
+#custom-vnc {
+    color: @green;
+    background-color: rgba(166, 227, 161, 0.15);
+}
+
+/* Same "something is being served from here" as #custom-vnc, and hidden the
+ * same way when it is not -- sunshine-status returns an empty text. Sky rather
+ * than green so the two virtual screens are told apart at a glance while both
+ * can be up at once. */
+#custom-sunshine {
+    color: @sky;
+    background-color: rgba(137, 220, 235, 0.15);
+}
+
+#network {
+    color: @teal;
+    background-color: rgba(148, 226, 213, 0.15);
+}
+
+#network.disconnected {
+    color: @red;
+    background-color: rgba(243, 139, 168, 0.15);
+}
+
+#clock {
+    color: @blue;
+    background-color: rgba(137, 180, 250, 0.15);
+    font-weight: bold;
+}
+
+/* ---------- tray ---------- */
+
+#tray {
+    padding: 2px 10px;
+    background-color: rgba(49, 50, 68, 0.5);
+}
+
+#tray > .passive {
+    -gtk-icon-effect: dim;
+}
+
+#tray > .needs-attention {
+    background-color: @red;
+    border-radius: 8px;
+}

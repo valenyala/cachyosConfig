@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Ported from nixos/sunshine.nix
+set -euo pipefail
+
+waybarSignal=9
+stopped=()
+
+for pidfile in /run/user/*/sunshine.pid; do
+  [ -e "$pidfile" ] || continue
+
+  rt="$(dirname "$pidfile")"
+  uid="$(basename "$rt")"
+  pid="$(cat "$pidfile" 2>/dev/null || true)"
+
+  case "$(readlink "/proc/${pid:-0}/exe" 2>/dev/null || true)" in
+    *sunshine*) ;;
+    *) rm -f "$pidfile"; continue ;;
+  esac
+
+  kill "$pid" 2>/dev/null || true
+  stopped+=("$pid")
+
+  rm -f "$pidfile"
+  pkill -RTMIN+${waybarSignal} -u "$uid" waybar 2>/dev/null || true
+done
+
+for _ in $(seq 1 60); do
+  alive=0
+  for pid in ${stopped[@]+"${stopped[@]}"}; do
+    if kill -0 "$pid" 2>/dev/null; then
+      alive=1
+    fi
+  done
+  if [ "$alive" -eq 0 ]; then
+    break
+  fi
+  sleep 0.05
+done

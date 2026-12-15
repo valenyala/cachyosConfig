@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Ported from nixos/monitors.nix
+# Pins DP-1 as connected once detected so DisplayPort DPMS sleep does not
+# trigger a hotplug disconnect and crash Wayland clients.
+set -euo pipefail
+
+connector="DP-1"
+
+for _ in $(seq 1 20); do
+  for status in /sys/class/drm/card*-"${connector}"/status; do
+    [ -w "$status" ] || continue
+    if [ "$(cat "$status")" = "connected" ]; then
+      echo on > "$status"
+      exit 0
+    fi
+  done
+  sleep 0.5
+done
+exit 0

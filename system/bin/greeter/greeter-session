@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Launched by greetd as user `greeter` (ported from nixos/greeter.nix).
+set -euo pipefail
+
+export DEST=/var/lib/greeter-wallpapers
+export LIBVA_DRIVER_NAME=nvidia
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export GBM_BACKEND=nvidia-drm
+export WLR_NO_HARDWARE_CURSORS=1
+export XDG_SESSION_TYPE=wayland
+export GDK_BACKEND=wayland
+export XKB_CONFIG_EXTRA_PATH=/etc/xkb
+
+exec start-hyprland -- --config /etc/greetd/hyprland-greeter.lua > /var/lib/greeter/hyprland.log 2>&1

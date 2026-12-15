@@ -1,0 +1,22 @@
+# Highlight
+set highlight-active-color "#ffffff"
+set highlight-transparency 1
+
+# Statusbar
+set statusbar-basename true
+set statusbar-page-percent true
+
+# Recolor (dark mode)
+set recolor true
+set recolor-lightcolor "rgba(28, 28, 28, 0.8)"
+set recolor-darkcolor "#ebdbb2"
+
+# Background
+set default-bg "rgba(29, 32, 33, 0.8)"
+
+# Clipboard
+set selection-clipboard "clipboard"
+
+# SyncTeX
+set synctex true
+set synctex-editor-command "nvim --headless -c \"VimtexInverseSearch %{line}:%{column} '%{input}'\""

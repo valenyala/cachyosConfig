@@ -1,0 +1,10 @@
+[Unit]
+Description=Stop sunshine before sleep
+Before=sleep.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/sunshine-stop-for-sleep
+
+[Install]
+WantedBy=sleep.target

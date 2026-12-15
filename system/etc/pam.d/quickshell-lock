@@ -1,0 +1,4 @@
+#%PAM-1.0
+# PAM service for Quickshell's lock.qml (PamContext).
+auth       include      system-auth
+account    include      system-auth

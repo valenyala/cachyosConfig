@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Ported from nixos/sunshine.nix
+set -euo pipefail
+
+outputName="sunshine"
+fallbackWidth=2560
+fallbackHeight=1600
+maxFps=60
+waybarSignal=9
+
+rt="${XDG_RUNTIME_DIR:-/tmp}"
+namefile="$rt/sunshine.output"
+geomfile="$rt/sunshine.geometry"
+
+note() {
+  notify-send -a sunshine "$1" "${2:-}" || true
+}
+
+refresh_waybar() {
+  pkill -RTMIN+${waybarSignal} waybar 2>/dev/null || true
+}
+
+output_exists() {
+  hyprctl -j monitors all | jq -e --arg n "$outputName" 'any(.[]; .name == $n)' >/dev/null
+}
+
+exec >>"$rt/sunshine-screen.log" 2>&1
+echo "--- $(date -Is) screen-up ---"
+
+usable() {
+  case "${1:-}" in
+    "" | *[!0-9]*) return 1 ;;
+  esac
+  [ "$1" -ge "$2" ] && [ "$1" -le "$3" ]
+}
+
+width="${SUNSHINE_CLIENT_WIDTH:-}"
+height="${SUNSHINE_CLIENT_HEIGHT:-}"
+fps="${SUNSHINE_CLIENT_FPS:-}"
+
+if usable "$width" 640 7680 && usable "$height" 480 4320; then
+  mode="${width}x${height}"
+else
+  echo "client asked for ${width:-?}x${height:-?}, which is not a size; falling back"
+  width=$fallbackWidth
+  height=$fallbackHeight
+  mode="${width}x${height}"
+fi
+
+if ! usable "$fps" 24 240; then
+  fps=$maxFps
+elif [ "$fps" -gt "$maxFps" ]; then
+  echo "client asked for ${fps}fps, capping the screen at $maxFps"
+  fps=$maxFps
+fi
+
+if [ "$height" -ge 1440 ] && [ $((width % 2)) -eq 0 ] && [ $((height % 2)) -eq 0 ]; then
+  scale=2.0
+else
+  scale=1.0
+fi
+
+if output_exists; then
+  echo "reusing the $outputName output left behind by an earlier session"
+else
+  hyprctl output create headless "$outputName" >/dev/null
+
+  created=0
+  for _ in $(seq 1 20); do
+    if output_exists; then
+      created=1
+      break
+    fi
+    sleep 0.1
+  done
+
+  if [ "$created" -ne 1 ]; then
+    echo "Hyprland did not create a headless output called $outputName"
+    note "Stream refused" "Hyprland would not create the virtual screen."
+    exit 1
+  fi
+fi
+
+printf '%s' "$outputName" > "$namefile"
+printf '%s@%s %s' "$mode" "$fps" "$scale" > "$geomfile"
+echo "screen is ${mode}@${fps} at scale $scale"
+
+virtual-screens-place || echo "placement failed; the stream is still fine"
+
+refresh_waybar
+note "Moonlight connected" "${SUNSHINE_CLIENT_NAME:-A client} is on a ${mode} screen."

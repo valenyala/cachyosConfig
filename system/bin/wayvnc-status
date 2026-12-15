@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Ported from nixos/wayvnc.nix + lib/headless-stream.nix
+set -euo pipefail
+
+port=5900
+pidfile="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.pid"
+namefile="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.output"
+
+if [ ! -s "$pidfile" ] || ! kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+  jq -nc '{ text: "" }'
+  exit 0
+fi
+
+name="$(cat "$namefile" 2>/dev/null || echo "?")"
+addr="$(ip -o -4 addr show up scope global | awk '$2 != "lo" { split($4, a, "/"); print a[1]; exit }')"
+addr="${addr:-this machine}"
+
+jq -nc \
+  --arg name "$name" \
+  --arg addr "$addr:$port" \
+  '{ text: "󰍹", class: "active",
+     tooltip: "Virtual screen \($name)\nServing on \($addr)\nClick to turn off" }'

@@ -1,0 +1,2 @@
+# Narrow NOPASSWD grant strictly for toggling the runtime audio-share firewall rule.
+valenyala ALL=(root) NOPASSWD: /usr/local/libexec/audio-share-firewall

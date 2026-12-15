@@ -1,0 +1,7 @@
+[Unit]
+Description=Prune unused Docker containers, images, and build cache
+ConditionPathExists=/run/docker.sock
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker system prune -f --all

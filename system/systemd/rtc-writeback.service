@@ -1,0 +1,11 @@
+[Unit]
+Description=Write the synchronised system clock back to the RTC (localtime dual-boot)
+Wants=network-online.target
+After=network-online.target systemd-timesyncd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/rtc-writeback
+
+[Install]
+WantedBy=multi-user.target

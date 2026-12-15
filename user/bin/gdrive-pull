@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Ported from programs/gdrive.nix — one-way mirror (Drive wins, replaced files backed up).
+set -u
+
+remoteName="gdrive"
+backupRoot="${XDG_DATA_HOME:-$HOME/.local/share}/rclone/replaced"
+
+# Pairs in "remote_path|local_subpath_under_HOME" format
+pairs=(
+  "Wallpapers|Wallpapers"
+)
+
+if ! rclone listremotes | grep -qx "${remoteName}:"; then
+  echo "gdrive: no '${remoteName}' remote in rclone.conf yet -- run 'rclone config'"
+  exit 0
+fi
+
+stamp=$(date +%Y-%m-%d_%H%M%S)
+status=0
+
+for entry in "${pairs[@]}"; do
+  remote="${entry%%|*}"
+  local_rel="${entry#*|}"
+  backup_sub="${local_rel//\//-}"
+  echo "gdrive: ${remoteName}:${remote} -> ${HOME}/${local_rel}"
+  rclone sync \
+    "${remoteName}:${remote}" "${HOME}/${local_rel}" \
+    --backup-dir "${backupRoot}/${backup_sub}/${stamp}" \
+    --create-empty-src-dirs \
+    --retries 3 --retries-sleep 30s \
+    --log-level INFO || status=1
+done
+
+exit "$status"

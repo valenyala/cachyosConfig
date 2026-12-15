@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Re-pin DP-1 after resume (replaces NixOS post-resume.target hook in nixos/monitors.nix).
+case "${1:-}" in
+  post)
+    /usr/local/libexec/pin-drm-connector || true
+    ;;
+esac

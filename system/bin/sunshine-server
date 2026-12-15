@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Ported from nixos/sunshine.nix
+set -euo pipefail
+
+outputName="sunshine"
+waybarSignal=9
+baseConfig="/etc/sunshine/base.conf"
+appsTemplate="/etc/sunshine/apps.json"
+
+rt="${XDG_RUNTIME_DIR:-/tmp}"
+pidfile="$rt/sunshine.pid"
+logfile="$rt/sunshine.log"
+namefile="$rt/sunshine.output"
+geomfile="$rt/sunshine.geometry"
+conffile="$rt/sunshine.conf"
+appsfile="$rt/sunshine-apps.json"
+
+note() {
+  notify-send -a sunshine "$1" "${2:-}" || true
+}
+
+refresh_waybar() {
+  pkill -RTMIN+${waybarSignal} waybar 2>/dev/null || true
+}
+
+output_exists() {
+  hyprctl -j monitors all | jq -e --arg n "$outputName" 'any(.[]; .name == $n)' >/dev/null
+}
+
+if [ -s "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+  exit 0
+fi
+
+if output_exists; then
+  hyprctl output remove "$outputName" >/dev/null || true
+fi
+rm -f "$pidfile" "$namefile" "$geomfile"
+
+{ cat "$baseConfig"; printf 'file_apps = %s\n' "$appsfile"; } > "$conffile"
+install -m600 "$appsTemplate" "$appsfile"
+
+nohup sunshine "$conffile" >"$logfile" 2>&1 &
+pid=$!
+disown "$pid"
+
+sleep 2
+if ! kill -0 "$pid" 2>/dev/null; then
+  echo "sunshine-server: sunshine exited immediately -- see $logfile" >&2
+  note "Moonlight host down" "Sunshine exited immediately. See $logfile"
+  exit 1
+fi
+
+printf '%s' "$pid" > "$pidfile"
+refresh_waybar
+
+addr="$(ip -o -4 addr show up scope global | awk '$2 != "lo" { split($4, a, "/"); print a[1]; exit }')"
+echo "Moonlight host listening on ${addr:-this machine}."

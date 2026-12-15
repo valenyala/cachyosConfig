@@ -1,0 +1,10 @@
+[Unit]
+Description=Stop wayvnc before sleep
+Before=sleep.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/wayvnc-stop-for-sleep
+
+[Install]
+WantedBy=sleep.target

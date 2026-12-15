@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# Ported from nixos/audio-share.nix
+set -euo pipefail
+
+port=65530
+start=1
+background=0
+auto=0
+extra=()
+networkWaitSeconds=60
+endpointWaitSeconds=30
+
+pidfile="${XDG_RUNTIME_DIR:-/tmp}/audio-share.pid"
+logfile="${XDG_RUNTIME_DIR:-/tmp}/audio-share.log"
+statefile="${XDG_STATE_HOME:-$HOME/.local/state}/audio-share/last-endpoint"
+
+usage() {
+  cat <<'EOF'
+usage: audio-share-up [-p PORT] [-a] [-b] [--no-start] [-- AS_CMD_ARGS...]
+
+Pick one of this machine's IPv4 addresses, open that port on the matching
+interface, and start the audio-share server bound to it. The pick is
+remembered in $XDG_STATE_HOME/audio-share/last-endpoint.
+
+  -p, --port PORT   port to listen on (default 65530, TCP and UDP)
+  -a, --auto        reuse the remembered address without asking, and wait
+                    for the network at startup; only prompt if it is gone
+  -b, --background  detach the server from the terminal (logs to $XDG_RUNTIME_DIR/audio-share.log)
+      --no-start    only touch the firewall, do not start the server
+  --                pass everything after this to as-cmd
+
+With no terminal attached (the login autostart), the prompt is a wofi
+menu and the server is always backgrounded.
+
+The firewall rule outlives the server; remove it with audio-share-down.
+audio-share-down also stops a backgrounded server.
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -p|--port)
+      port="${2:-}"
+      [ -n "$port" ] || { echo "audio-share-up: --port needs a value" >&2; exit 1; }
+      shift 2
+      ;;
+    -a|--auto) auto=1; shift ;;
+    -b|--background) background=1; shift ;;
+    --no-start) start=0; shift ;;
+    -h|--help) usage; exit 0 ;;
+    --) shift; extra=("$@"); break ;;
+    *) echo "audio-share-up: unknown option: $1" >&2; usage >&2; exit 1 ;;
+  esac
+done
+
+case "$port" in
+  ""|*[!0-9]*) echo "audio-share-up: port must be a number, got '$port'" >&2; exit 1 ;;
+esac
+
+headless=0
+if [ ! -t 0 ] || [ ! -t 1 ]; then
+  headless=1
+  background=1
+fi
+
+note() {
+  if [ "$headless" -eq 1 ]; then
+    notify-send -a audio-share "$1" "${2:-}" || true
+  fi
+}
+
+if [ -s "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+  echo "audio-share-up: already running (PID $(cat "$pidfile")); run audio-share-down or audio-share-restart."
+  exit 0
+fi
+rm -f "$pidfile"
+
+list_candidates() {
+  ip -o -4 addr show up scope global \
+    | awk '$2 != "lo" { split($4, a, "/"); print $2 " " a[1] }'
+}
+
+mapfile -t candidates < <(list_candidates)
+
+if [ "$auto" -eq 1 ]; then
+  waited=0
+  while [ "${#candidates[@]}" -eq 0 ] && [ "$waited" -lt "$networkWaitSeconds" ]; do
+    sleep 2
+    waited=$((waited + 2))
+    mapfile -t candidates < <(list_candidates)
+  done
+fi
+
+if [ "${#candidates[@]}" -eq 0 ]; then
+  echo "audio-share-up: no usable IPv4 address found -- are you on a network?" >&2
+  note "Not started" "No usable IPv4 address -- are you on a network?"
+  exit 1
+fi
+
+remembered=""
+if [ -s "$statefile" ]; then
+  read -r last_iface last_addr < "$statefile" || true
+  for c in "${candidates[@]}"; do
+    if [ "$c" = "$last_iface $last_addr" ]; then
+      remembered="$c"
+      break
+    fi
+  done
+  if [ -z "$remembered" ]; then
+    for c in "${candidates[@]}"; do
+      if [ "${c%% *}" = "$last_iface" ]; then
+        remembered="$c"
+        break
+      fi
+    done
+  fi
+fi
+
+if [ "$auto" -eq 1 ] && [ -n "$remembered" ]; then
+  selected="$remembered"
+elif [ "$headless" -eq 1 ]; then
+  menu="$(printf '%s\n' "${candidates[@]}" | awk '{ printf "%-14s %s\n", $1, $2 }')"
+  selected="$(printf '%s\n' "$menu" | wofi --dmenu --prompt "audio-share: bind to" || true)"
+  if [ -z "$selected" ]; then
+    note "Not started" "No interface picked."
+    exit 1
+  fi
+  selected="$(printf '%s\n' "$selected" | awk '{ print $1 " " $2 }')"
+else
+  echo "Available addresses:"
+  default=1
+  n=1
+  for c in "${candidates[@]}"; do
+    marker=" "
+    if [ -n "$remembered" ] && [ "$c" = "$remembered" ]; then
+      default=$n
+      marker="*"
+    fi
+    printf '  %d)%s%-14s %s\n' "$n" "$marker" "${c%% *}" "${c##* }"
+    n=$((n + 1))
+  done
+  if [ -n "$remembered" ]; then
+    echo "  (* used last time)"
+  fi
+
+  if [ "${#candidates[@]}" -eq 1 ]; then
+    choice=1
+    echo "Only one candidate; using it."
+  else
+    read -r -p "Which one? [$default] " choice
+    choice="${choice:-$default}"
+  fi
+
+  case "$choice" in
+    ""|*[!0-9]*) echo "audio-share-up: '$choice' is not one of the numbers above" >&2; exit 1 ;;
+  esac
+  if [ "$choice" -lt 1 ] || [ "$choice" -gt "${#candidates[@]}" ]; then
+    echo "audio-share-up: '$choice' is not one of the numbers above" >&2
+    exit 1
+  fi
+
+  selected="${candidates[$((choice - 1))]}"
+fi
+
+iface="${selected%% *}"
+addr="${selected##* }"
+
+mkdir -p "$(dirname "$statefile")"
+printf '%s %s\n' "$iface" "$addr" > "$statefile"
+
+echo "Opening $port on $iface (sudo)..."
+sudo /usr/local/libexec/audio-share-firewall open "$iface" "$port"
+
+if [ "$start" -eq 0 ]; then
+  exit 0
+fi
+
+endpoint_count() {
+  as-cmd --list-endpoint 2>/dev/null \
+    | awk '/(^|[ \t])id:/ { n++ } END { print n + 0 }'
+}
+
+waited=0
+while [ "$(endpoint_count)" -eq 0 ]; do
+  if [ "$waited" -ge "$endpointWaitSeconds" ]; then
+    echo "audio-share-up: no audio endpoints after ${endpointWaitSeconds}s; starting anyway" >&2
+    note "No audio endpoints" "Server started, but there is nothing to capture. Run audio-share-restart once sound works."
+    break
+  fi
+  if [ "$waited" -eq 0 ]; then
+    echo "Waiting for pipewire to publish an audio endpoint..."
+  fi
+  sleep 1
+  waited=$((waited + 1))
+done
+
+echo "Point the Android app at $addr:$port"
+
+if [ "$background" -eq 1 ]; then
+  nohup as-cmd --bind="$addr:$port" "${extra[@]}" >"$logfile" 2>&1 &
+  pid=$!
+  disown "$pid"
+  printf '%s' "$pid" > "$pidfile"
+  echo "Started in background (PID $pid). Log: $logfile"
+  echo "Run 'audio-share-down' to stop it and close the firewall."
+  note "Streaming on $addr:$port" "Interface $iface. Stop it with audio-share-down."
+else
+  echo "Run 'audio-share-down' when you are done to stop the server and take the rule back out."
+  exec as-cmd --bind="$addr:$port" "${extra[@]}"
+fi

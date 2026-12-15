@@ -1,0 +1,12 @@
+[Unit]
+Description=Unified Remote server
+
+[Service]
+Type=forking
+PIDFile=%t/urserver.pid
+ExecStart=/usr/local/bin/urserver --daemon --pidfile=%t/urserver.pid
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

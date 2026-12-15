@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Runs the patched gtkgreet inside the greeter Hyprland session (ported from nixos/greeter.nix).
+set -u
+
+/usr/local/bin/gtkgreet \
+  --layer-shell \
+  --command start-hyprland \
+  --style /etc/greetd/gtkgreet.css \
+  --focus-monitor "LC32G5xT" \
+  --last-user-file "/var/lib/greeter/last-user" \
+  > /var/lib/greeter/gtkgreet.log 2>&1
+
+pkill -x hyprpaper 2>/dev/null || true
+hyprctl eval 'hl.dispatch(hl.dsp.exit())' >/dev/null 2>&1 || true

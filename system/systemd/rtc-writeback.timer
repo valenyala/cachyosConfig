@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily RTC writeback for localtime dual-boot
+
+[Timer]
+OnUnitActiveSec=1d
+
+[Install]
+WantedBy=timers.target

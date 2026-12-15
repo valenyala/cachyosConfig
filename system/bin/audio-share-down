@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Ported from nixos/audio-share.nix
+set -euo pipefail
+
+pidfile="${XDG_RUNTIME_DIR:-/tmp}/audio-share.pid"
+
+wait_exit() {
+  local pid="$1"
+  local i=0
+  while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 50 ]; do
+    sleep 0.1
+    i=$((i + 1))
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -9 "$pid" 2>/dev/null || true
+    i=0
+    while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 10 ]; do
+      sleep 0.1
+      i=$((i + 1))
+    done
+  fi
+}
+
+if [ -f "$pidfile" ]; then
+  pid="$(cat "$pidfile")"
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    kill "$pid" 2>/dev/null || true
+    wait_exit "$pid"
+    echo "Stopped audio-share server (PID $pid)."
+  else
+    echo "audio-share-down: PID ${pid:-<empty>} is no longer running."
+  fi
+  rm -f "$pidfile"
+fi
+
+uid="$(id -u)"
+if pkill -u "$uid" -x as-cmd 2>/dev/null; then
+  i=0
+  while pgrep -u "$uid" -x as-cmd >/dev/null 2>&1 && [ "$i" -lt 50 ]; do
+    sleep 0.1
+    i=$((i + 1))
+  done
+  if pgrep -u "$uid" -x as-cmd >/dev/null 2>&1; then
+    pkill -9 -u "$uid" -x as-cmd 2>/dev/null || true
+    i=0
+    while pgrep -u "$uid" -x as-cmd >/dev/null 2>&1 && [ "$i" -lt 10 ]; do
+      sleep 0.1
+      i=$((i + 1))
+    done
+  fi
+  echo "Stopped audio-share server."
+fi
+
+exec sudo /usr/local/libexec/audio-share-firewall close

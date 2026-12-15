@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Ported from nixos/boot.nix to Arch Linux (systemd-timesyncd default + chrony fallback).
+# Writes the NTP-synchronised system clock back to the hardware RTC in localtime mode.
+set -euo pipefail
+
+if systemctl is-active --quiet chronyd.service && command -v chronyc >/dev/null 2>&1; then
+  if chronyc waitsync 300 0 0 1 >/dev/null 2>&1; then
+    exec hwclock --systohc --localtime
+  fi
+  echo "rtc-writeback: chronyd did not sync within 300s; leaving RTC untouched" >&2
+  exit 0
+fi
+
+for _ in $(seq 300); do
+  if [ -e /run/systemd/timesync/synchronized ]; then
+    exec hwclock --systohc --localtime
+  fi
+  sleep 1
+done
+
+echo "rtc-writeback: systemd-timesyncd did not sync within 300s; leaving RTC untouched" >&2
+exit 0

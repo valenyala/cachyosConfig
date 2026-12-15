@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Ported from nixos/sunshine.nix
+set -euo pipefail
+
+outputName="sunshine"
+rt="${XDG_RUNTIME_DIR:-/tmp}"
+geomfile="$rt/sunshine.geometry"
+
+if ! hyprctl -j monitors all | jq -e --arg n "$outputName" 'any(.[]; .name == $n)' >/dev/null; then
+  jq -nc '{ text: "" }'
+  exit 0
+fi
+
+geometry="$(cat "$geomfile" 2>/dev/null || echo "?")"
+addr="$(ip -o -4 addr show up scope global | awk '$2 != "lo" { split($4, a, "/"); print a[1]; exit }')"
+addr="${addr:-this machine}"
+
+jq -nc \
+  --arg geometry "${geometry%% *}" \
+  --arg addr "$addr" \
+  '{ text: "󰕧", class: "active",
+     tooltip: "Moonlight streaming \($geometry)\nHost \($addr)\nClick to drop the session" }'

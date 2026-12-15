@@ -1,0 +1,199 @@
+{
+  "layer": "top",
+  "position": "top",
+  "exclusive": true,
+  "reload_style_on_change": true,
+
+  "modules-left": [
+    "custom/launcher",
+    "hyprland/workspaces"
+  ],
+  "modules-center": [
+    "hyprland/window",
+    "custom/killwindow"
+  ],
+  "modules-right": [
+    "custom/vnc",
+    "custom/sunshine",
+    "pulseaudio#source",
+    "group/hardware",
+    "clock",
+    "tray"
+  ],
+
+  // Collapsed to just the CPU pill; hovering slides the rest out to the left
+  // (orientation "horizontal"). The first module in "modules" is the always-shown
+  // handle, the others live in the drawer. transition-left-to-right false makes
+  // it open leftward, which suits a right-aligned group. children-class lets
+  // style.css target only the revealed pills. See Module:-Group in the waybar wiki.
+  "group/hardware": {
+    "orientation": "horizontal",
+    "drawer": {
+      "transition-duration": 300,
+      "transition-left-to-right": false,
+      "children-class": "hw-drawer"
+    },
+    "modules": [
+      "cpu",
+      "custom/gpu",
+      "memory",
+      "network"
+    ]
+  },
+
+  // App launcher. Same command as $menu / SUPER+D in programs/hypr/hyprland.conf
+  // -- keep the two in sync. The pkill first makes a second click close the
+  // menu instead of stacking another wofi on top of the open one.
+  "custom/launcher": {
+    "format": "󰀻",
+    "tooltip": true,
+    "tooltip-format": "Open programs (SUPER+D)",
+    "on-click": "pkill -x wofi || wofi --show drun,run"
+  },
+
+  "hyprland/workspaces": {
+    "format": "{icon}",
+    "tooltip": false,
+    "all-outputs": false,
+    "sort-by-number": true,
+    "disable-scroll": false,
+    "on-scroll-up": "hyprctl dispatch workspace +1",
+    "on-scroll-down": "hyprctl dispatch workspace -1",
+    "active-only": false,
+    "show-special": false
+  },
+
+  // Title of the window focused on this output.
+  "hyprland/window": {
+    "format": "{title}",
+    "max-length": 30,
+    "separate-outputs": true,
+    "tooltip": true,
+    "tooltip-format": "{class} — {title}",
+    "rewrite": {
+      "": "Desktop"
+    }
+  },
+
+  // Close the focused window (left click); SIGKILL its process (right click).
+  // Right click kills the whole PID, so multi-window apps lose every window.
+  "custom/killwindow": {
+    "format": "󰅖",
+    "tooltip": true,
+    "tooltip-format": "Left click: close window\nRight click: force kill (SIGKILL)",
+    "on-click": "hyprctl dispatch killactive",
+    "on-click-right": "hyprctl activewindow | awk '/pid:/ {print $2; exit}' | grep -v '^0$' | xargs -r kill -9"
+  },
+
+  "tray": {
+    "format": "{icon}",
+    "tooltip": true,
+    "icon-size": 18,
+    // Gap *between* tray icons (gtk_box_set_spacing on the tray box). The
+    // padding around the group as a whole is #tray in style.css. Must be a
+    // plain non-negative integer -- waybar checks isUInt() and silently
+    // ignores anything else.
+    "spacing": 8
+  },
+
+  "pulseaudio#source": {
+    "format": "{icon} {volume}%",
+    "format-muted": "󰝟",
+    "tooltip": true,
+    "tooltip-format": "Volume: {volume}%",
+    "format-icons": {
+      "headphone": "",
+      "default": ["", "", ""]
+    },
+    "scroll-step": 5,
+    "on-click": "pavucontrol"
+  },
+
+  "cpu": {
+    "format": "󰻠 {usage}%",
+    "tooltip": true,
+    "tooltip-format": "CPU usage: {usage}%",
+    "interval": 4
+  },
+
+  "memory": {
+    "format": "󰍛 {used:0.1f}G",
+    "tooltip": true,
+    "tooltip-format": "RAM: Used {used:0.1f}G / Total {total:0.1f}G",
+    "interval": 4
+  },
+
+  // The virtual 4th screen (nixos/wayvnc.nix, CTRL+ALT+backslash). The script
+  // prints an empty "text" when nothing is running, which makes waybar hide
+  // the module -- so this is visible exactly when the screen is up.
+  //
+  // The interval is only a safety net: wayvnc-toggle sends RTMIN+8 on both the
+  // on and the off path, so the indicator normally updates instantly. Keep the
+  // number in sync with waybarSignal in nixos/wayvnc.nix.
+  "custom/vnc": {
+    "exec": "wayvnc-status",
+    "return-type": "json",
+    "interval": 10,
+    "signal": 8,
+    "tooltip": true,
+    "on-click": "wayvnc-toggle"
+  },
+
+  // The same idea streamed as video instead of VNC tiles (nixos/sunshine.nix).
+  // Lit when a Moonlight client is actually streaming, not when the host is up:
+  // the host listens all the time now, and its screen exists for exactly as
+  // long as a session does. Clicking it drops that session.
+  //
+  // Separate signal from custom/vnc on purpose: a shared number would make each
+  // one redraw the other's indicator. Keep it in sync with waybarSignal in
+  // nixos/sunshine.nix.
+  "custom/sunshine": {
+    "exec": "sunshine-status",
+    "return-type": "json",
+    "interval": 10,
+    "signal": 9,
+    "tooltip": true,
+    "on-click": "sunshine-kick"
+  },
+
+  "custom/gpu": {
+    "exec": "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | tr -d ' '",
+    "format": "󰢮 {}%",
+    "interval": 4,
+    "tooltip": true,
+    "tooltip-format": "GPU: {}%"
+  },
+
+  "network": {
+    "format-wifi": "󰤨",
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰤭",
+    "tooltip": true,
+    "tooltip-format": "{ifname}: {ipaddr}",
+    "tooltip-format-wifi": "{essid}: {signalStrength}%",
+    "tooltip-format-disconnected": "No network",
+    "interval": 5
+  },
+
+  "clock": {
+    "format": "{:%a, %d/%m/%Y %H:%M:%S}",
+    "format-alt": "{:%H:%M}",
+    "interval": 1,
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar": {
+      "mode": "year",
+      "mode-mon-col": 3,
+      "weeks-pos": "right",
+      "first-day-of-week": 1,
+      "on-scroll": 1,
+      "on-click-right": "mode",
+      "format": {
+        "months":   "<span color='#ffead3'><b>{}</b></span>",
+        "days":     "<span color='#ecc6d9'><b>{}</b></span>",
+        "weeks":    "<span color='#99ffdd'><b>W{}</b></span>",
+        "weekdays": "<span color='#ffcc66'><b>{}</b></span>",
+        "today":    "<span color='#ff6699'><b><u>{}</u></b></span>"
+      }
+    }
+  }
+}

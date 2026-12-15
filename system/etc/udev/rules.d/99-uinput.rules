@@ -1,0 +1,2 @@
+# Allow members of the uinput group (dotool, urserver, sunshine) to create virtual input devices.
+KERNEL=="uinput", GROUP="uinput", MODE="0660", OPTIONS+="static_node=uinput"

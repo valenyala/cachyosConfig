@@ -1,0 +1,227 @@
+Three quality-of-life fixes for gtkgreet 0.8, applied in nixos/greeter.nix.
+
+1. Type without touching the mouse. Under layer shell gtkgreet only requests
+   keyboard interactivity for the window it considers focused, and it focuses
+   nothing until the pointer enters one -- so the login box ignores the keyboard
+   until you mouse over it. reload_outputs() now focuses a window as soon as the
+   outputs are up, choosing it with the new --focus-monitor.
+
+2. Remember the last user. With --last-user-file, the username that started a
+   session is written to that file and pre-filled (and pre-selected) into the
+   username entry next time, so login is Enter + password.
+
+3. Leave the other monitors alone. Upstream keeps a large clock on every monitor
+   that does not hold the login box; window_setup() now empties those windows
+   entirely, so they are bare wallpaper (still dimmed by gtkgreet.css).
+
+--- a/gtkgreet/actions.c
++++ b/gtkgreet/actions.c
+@@ -16,6 +16,8 @@
+     switch (resp.response_type) {
+         case response_type_success: {
+             if (start_req) {
++                // The session is on its way up, so this username is known good.
++                gtkgreet_store_last_user(gtkgreet);
+                 exit(0);
+             }
+             struct request req = {
+@@ -77,7 +79,9 @@
+                 .request_type = request_type_create_session,
+             };
+             if (ctx->input_field != NULL) {
+-                strncpy(req.body.request_create_session.username, gtk_entry_get_text((GtkEntry*)ctx->input_field), 127);
++                const char *username = gtk_entry_get_text((GtkEntry*)ctx->input_field);
++                gtkgreet_set_last_user(gtkgreet, username);
++                strncpy(req.body.request_create_session.username, username, 127);
+             }
+             handle_response(roundtrip(req), 0);
+             break;
+--- a/gtkgreet/gtkgreet.c
++++ b/gtkgreet/gtkgreet.c
+@@ -105,6 +105,39 @@
+     gtkgreet_update_clocks(gtkgreet);
+ }
+ 
++// The name typed at the username prompt is kept in memory when the session is
++// created and written to last_user_file only once the session actually starts,
++// so a failed login never overwrites a known-good name.
++void gtkgreet_set_last_user(struct GtkGreet *gtkgreet, const char *user) {
++    g_free(gtkgreet->last_user);
++    gtkgreet->last_user = (user != NULL && user[0] != '\0') ? g_strdup(user) : NULL;
++}
++
++void gtkgreet_load_last_user(struct GtkGreet *gtkgreet) {
++    if (gtkgreet->last_user_file == NULL) {
++        return;
++    }
++    char *contents = NULL;
++    if (!g_file_get_contents(gtkgreet->last_user_file, &contents, NULL, NULL)) {
++        return;
++    }
++    gtkgreet_set_last_user(gtkgreet, g_strstrip(contents));
++    g_free(contents);
++}
++
++void gtkgreet_store_last_user(struct GtkGreet *gtkgreet) {
++    if (gtkgreet->last_user_file == NULL || gtkgreet->last_user == NULL) {
++        return;
++    }
++    char *line = g_strdup_printf("%s\n", gtkgreet->last_user);
++    GError *err = NULL;
++    if (!g_file_set_contents(gtkgreet->last_user_file, line, -1, &err)) {
++        g_warning("could not save last user: %s", err->message);
++        g_error_free(err);
++    }
++    g_free(line);
++}
++
+ void gtkgreet_destroy(struct GtkGreet *gtkgreet) {
+     if (gtkgreet->question != NULL) {
+         free(gtkgreet->question);
+@@ -115,6 +148,9 @@
+         gtkgreet->error = NULL;
+     }
+ 
++    g_free(gtkgreet->last_user);
++    gtkgreet->last_user = NULL;
++
+     g_object_unref(gtkgreet->app);
+     g_array_unref(gtkgreet->windows);
+ 
+--- a/gtkgreet/gtkgreet.h
++++ b/gtkgreet/gtkgreet.h
+@@ -28,6 +28,13 @@
+ #endif
+     char* command;
+ 
++    // Pre-filled username, remembered across logins in last_user_file.
++    char* last_user_file;
++    char* last_user;
++
++    // Monitor (EDID model name) whose login box takes the keyboard at startup.
++    char* focus_monitor;
++
+     char* selected_command;
+     enum QuestionType question_type;
+     char *question;
+@@ -47,6 +54,9 @@
+ struct GtkGreet* create_gtkgreet();
+ void gtkgreet_activate(struct GtkGreet *gtkgreet);
+ void gtkgreet_destroy(struct GtkGreet *gtkgreet);
++void gtkgreet_set_last_user(struct GtkGreet *gtkgreet, const char *user);
++void gtkgreet_load_last_user(struct GtkGreet *gtkgreet);
++void gtkgreet_store_last_user(struct GtkGreet *gtkgreet);
+ char* gtkgreet_get_initial_question();
+ 
+ #endif
+--- a/gtkgreet/main.c
++++ b/gtkgreet/main.c
+@@ -14,6 +14,8 @@
+ static char* command = NULL;
+ static char* background = NULL;
+ static char* style = NULL;
++static char* last_user_file = NULL;
++static char* focus_monitor = NULL;
+ 
+ #ifdef LAYER_SHELL
+ static gboolean use_layer_shell = FALSE;
+@@ -28,10 +30,31 @@
+   { "command", 'c', 0, G_OPTION_ARG_STRING, &command, "Command to run", "sway"},
+   { "background", 'b', 0, G_OPTION_ARG_STRING, &background, "Background image to use", NULL},
+   { "style", 's', 0, G_OPTION_ARG_FILENAME, &style, "CSS style to use", NULL },
++  { "last-user-file", 'u', 0, G_OPTION_ARG_FILENAME, &last_user_file, "File to remember the last logged-in user in", NULL },
++  { "focus-monitor", 'f', 0, G_OPTION_ARG_STRING, &focus_monitor, "Model of the monitor whose login box takes the keyboard", NULL },
+   { NULL }
+ };
+ 
+ #ifdef LAYER_SHELL
++    // Which login box owns the keyboard. Matches --focus-monitor against the
++    // model GDK reports for each monitor (the EDID name, e.g. "LC32G5xT" -- the
++    // connector name is not exposed on Wayland), falling back to the first
++    // monitor when unset or unmatched.
++    static struct Window *pick_focus_window() {
++        struct Window *first = g_array_index(gtkgreet->windows, struct Window*, 0);
++        if (gtkgreet->focus_monitor == NULL) {
++            return first;
++        }
++        for (guint idx = 0; idx < gtkgreet->windows->len; idx++) {
++            struct Window *ctx = g_array_index(gtkgreet->windows, struct Window*, idx);
++            const char *model = gdk_monitor_get_model(ctx->monitor);
++            if (model != NULL && g_ascii_strcasecmp(model, gtkgreet->focus_monitor) == 0) {
++                return ctx;
++            }
++        }
++        return first;
++    }
++
+     static void reload_outputs() {
+         GdkDisplay *display = gdk_display_get_default();
+ 
+@@ -73,6 +96,14 @@
+             window_configure(win);
+         }
+ 
++        // A layer-shell surface only asks for the keyboard once gtkgreet marks
++        // it focused, and nothing is focused until the pointer enters a window
++        // -- so out of the box the login box has to be moused over before it
++        // can be typed into. Focus one up front instead.
++        if (gtkgreet->focused_window == NULL && gtkgreet->windows->len > 0) {
++            gtkgreet_focus_window(gtkgreet, pick_focus_window());
++        }
++
+         g_array_unref(dead_windows);
+     }
+ 
+@@ -142,6 +173,9 @@
+     gtkgreet->use_layer_shell = use_layer_shell;
+ #endif
+     gtkgreet->command = command;
++    gtkgreet->last_user_file = last_user_file;
++    gtkgreet->focus_monitor = focus_monitor;
++    gtkgreet_load_last_user(gtkgreet);
+ 
+     if (background != NULL) {
+         gtkgreet->background = gdk_pixbuf_new_from_file(background, &error);
+--- a/gtkgreet/window.c
++++ b/gtkgreet/window.c
+@@ -52,6 +52,10 @@
+ #endif
+ 
+ void window_update_clock(struct Window *ctx) {
++    if (ctx->clock_label == NULL) {
++        // Unfocused monitor: nothing is drawn on it, clock included.
++        return;
++    }
+     char time[48];
+     int size = 96000;
+     if (gtkgreet->focused_window == NULL || ctx == gtkgreet->focused_window) {
+@@ -91,6 +95,11 @@
+ 
+             ctx->input_field = gtk_entry_new();
+             gtk_widget_set_name(ctx->input_field, "input-field");
++            if (type == QuestionTypeInitial && gtkgreet->last_user != NULL) {
++                // Pre-fill the remembered username. The grab_focus at the end
++                // of this function selects it, so typing still replaces it.
++                gtk_entry_set_text((GtkEntry*)ctx->input_field, gtkgreet->last_user);
++            }
+             if (type == QuestionTypeSecret) {
+                 gtk_entry_set_input_purpose((GtkEntry*)ctx->input_field, GTK_INPUT_PURPOSE_PASSWORD);
+                 gtk_entry_set_visibility((GtkEntry*)ctx->input_field, FALSE);
+@@ -187,6 +196,17 @@
+ }
+ 
+ static void window_setup(struct Window *ctx) {
++    // Draw nothing at all on the monitors that do not hold the login box --
++    // upstream leaves a large clock on them, which is just clutter over the
++    // wallpaper. An emptied window renders fully transparent and has no input
++    // region, so those screens are untouched wallpaper and no longer report
++    // pointer enters: the box stays put on the --focus-monitor screen instead
++    // of following the mouse around.
++    if (gtkgreet->focused_window != NULL && ctx != gtkgreet->focused_window) {
++        window_empty(ctx);
++        return;
++    }
++
+     // Create general structure if it is missing
+     if (ctx->revealer == NULL) {
+         ctx->revealer = gtk_revealer_new();

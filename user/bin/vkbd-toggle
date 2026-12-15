@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Ported from programs/desktop/keyboard.nix
+set -euo pipefail
+
+statefile="${XDG_RUNTIME_DIR:-/tmp}/vkbd.output"
+
+want="${1:-}"
+if [ -z "$want" ]; then
+  want="$(hyprctl -j monitors | jq -r '.[] | select(.focused) | .name')"
+fi
+
+running() {
+  pgrep -x wvkbd-mobintl >/dev/null
+}
+
+stop() {
+  pkill -x wvkbd-mobintl || true
+  for _ in $(seq 1 50); do
+    running || break
+    sleep 0.1
+  done
+  rm -f "$statefile"
+}
+
+if running && [ "$(cat "$statefile" 2>/dev/null || true)" = "$want" ]; then
+  stop
+  exit 0
+fi
+
+stop
+
+hyprctl eval "hl.dispatch(hl.dsp.focus({ monitor = \"$want\" }))" >/dev/null
+
+height="$(hyprctl -j monitors | jq -r --arg n "$want" '
+  .[] | select(.name == $n)
+  | (.height / .scale / 3)
+  | if . < 200 then 200 elif . > 420 then 420 else . end
+  | round')"
+[ -n "$height" ] || height=300
+
+keymap="$(hyprctl -j devices | jq -r '
+  [ .keyboards[]
+    | select(.name | startswith("hl-virtual-keyboard-") | not)
+    | .active_keymap ] | first // ""')"
+
+case "$keymap" in
+  *[Dd]vorak*) layers="landscapedvorak,landscapedvorakspecial" ;;
+  *)           layers="landscape,landscapespecial" ;;
+esac
+
+printf '%s' "$want" > "$statefile"
+
+setsid --fork vkbd-session "$want" "$height" "$layers" >/dev/null 2>&1

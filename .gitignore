@@ -1,0 +1,5 @@
+# Generated at runtime by wallcolors.sh from the active wallpaper.
+dotfiles/quickshell/colors.json
+dotfiles/quickshell/colors.json.tmp.*
+
+logs/

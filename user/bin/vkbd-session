@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Ported from programs/desktop/keyboard.nix
+set -euo pipefail
+
+statefile="${XDG_RUNTIME_DIR:-/tmp}/vkbd.output"
+
+wvkbd-mobintl -H "$2" -L "$2" -l "$3" --landscape-layers "$3" \
+  --fn "JetBrainsMono Nerd Font 14" \
+  --bg 1e1e2ee6 \
+  --fg 313244 \
+  --fg-sp 45475a \
+  --press cba6f7 \
+  --press-sp b4befe \
+  --swipe 89b4fa \
+  --swipe-sp 89dceb \
+  --text cdd6f4 \
+  --text-sp bac2de || true
+
+if [ "$(cat "$statefile" 2>/dev/null || true)" = "$1" ]; then
+  rm -f "$statefile"
+fi

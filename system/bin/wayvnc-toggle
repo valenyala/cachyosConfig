@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Ported from nixos/wayvnc.nix + lib/headless-stream.nix
+set -euo pipefail
+
+port=5900
+mode="1920x1200@60"
+scale="1.5"
+waybarSignal=8
+
+pidfile="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.pid"
+namefile="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.output"
+logfile="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.log"
+geomfile="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.geometry"
+
+note() {
+  notify-send -a wayvnc "$1" "${2:-}" || true
+}
+
+refresh_waybar() {
+  pkill -RTMIN+${waybarSignal} waybar 2>/dev/null || true
+}
+
+start_server() {
+  nohup wayvnc -o "$1" 0.0.0.0 "$port" >"$logfile" 2>&1 &
+  local pid=$!
+  disown "$pid"
+
+  sleep 0.5
+  if ! kill -0 "$pid" 2>/dev/null; then
+    return 1
+  fi
+
+  printf '%s' "$pid" > "$pidfile"
+}
+
+rm -f "${XDG_RUNTIME_DIR:-/tmp}/wayvnc.suspended"
+
+output_exists() {
+  hyprctl -j monitors all | jq -e 'any(.[]; .name == "wayvnc")' >/dev/null
+}
+
+running=0
+if [ -s "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+  running=1
+fi
+
+if [ "$running" -eq 1 ]; then
+  pid="$(cat "$pidfile")"
+  kill "$pid" 2>/dev/null || true
+  rm -f "$pidfile"
+
+  if [ -s "$namefile" ]; then
+    hyprctl output remove "$(cat "$namefile")" >/dev/null
+    rm -f "$namefile" "$geomfile"
+  fi
+
+  virtual-screens-place || true
+
+  refresh_waybar
+  echo "Virtual screen removed."
+  note "Virtual screen off"
+  exit 0
+fi
+
+rm -f "$pidfile"
+pkill -x wayvnc 2>/dev/null || true
+if [ -s "$namefile" ]; then
+  hyprctl output remove "$(cat "$namefile")" >/dev/null 2>&1 || true
+  rm -f "$namefile" "$geomfile"
+fi
+
+name="wayvnc"
+hyprctl output create headless "$name" >/dev/null
+
+created=0
+for _ in $(seq 1 20); do
+  if output_exists; then
+    created=1
+    break
+  fi
+  sleep 0.1
+done
+
+if [ "$created" -ne 1 ]; then
+  echo "wayvnc-toggle: Hyprland did not create the $name output" >&2
+  note "Failed" "Hyprland did not create a headless output."
+  exit 1
+fi
+
+printf '%s' "$name" > "$namefile"
+printf '%s %s' "$mode" "$scale" > "$geomfile"
+
+virtual-screens-place || true
+
+if ! start_server "$name"; then
+  hyprctl output remove "$name" >/dev/null || true
+  rm -f "$namefile" "$geomfile"
+  echo "wayvnc-toggle: wayvnc exited immediately -- see $logfile" >&2
+  note "Failed" "wayvnc exited immediately. See $logfile"
+  exit 1
+fi
+refresh_waybar
+
+addr="$(ip -o -4 addr show up scope global | awk '$2 != "lo" { split($4, a, "/"); print a[1]; exit }')"
+addr="${addr:-<this machine>}"
+
+echo "Virtual screen $name is up. Point a VNC client at $addr:$port"
+echo "Log: $logfile"
+note "Virtual screen on" "Connect a VNC client to $addr:$port"

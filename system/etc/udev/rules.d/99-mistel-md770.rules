@@ -1,0 +1,3 @@
+# Grant local seat user access to Mistel MD770BT-M split keyboard hidraw nodes
+# (normal right 0419, left 041a, and IAP flash modes 1419/141a) for Wine firmware reflashing.
+KERNEL=="hidraw*", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="0419|041a|1419|141a", TAG+="uaccess"

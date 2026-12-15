@@ -1,0 +1,169 @@
+# i3 counterpart of programs/hypr/hyprland.lua, for the X11 session started
+# with `startx` (nixos/x11.nix). Same binds where i3 can express them; what it
+# cannot is listed in programs/desktop/i3.nix.
+
+set $mod Mod4
+set $terminal kitty
+set $fileManager atlas
+# wofi is Wayland-only; dmenu ships with the i3 module.
+set $menu dmenu_run
+
+font pango:JetBrainsMono Nerd Font 10
+
+# --- look --------------------------------------------------------------------
+default_border pixel 2
+default_floating_border pixel 2
+hide_edge_borders none
+gaps inner 10
+gaps outer 0
+focus_follows_mouse yes
+
+# class                 border  backgr  text    indicator child_border
+client.focused          #33ccff #33ccff #ffffff #33ccff   #33ccff
+client.focused_inactive #595959 #595959 #ffffff #595959   #595959
+client.unfocused        #595959 #595959 #aaaaaa #595959   #595959
+
+# --- apps --------------------------------------------------------------------
+bindsym $mod+Return exec $terminal
+bindsym $mod+q kill
+bindsym $mod+Shift+e exit
+bindsym $mod+e exec $fileManager
+bindsym $mod+v floating toggle
+bindsym $mod+d exec $menu
+bindsym $mod+b exec brave --password-store=basic
+bindsym $mod+f fullscreen toggle
+
+# Reload / restart, which Hyprland does by itself when the file changes.
+bindsym $mod+Shift+c reload
+bindsym $mod+Shift+r restart
+
+# Screen off / on (monitors-off.sh / monitors-on.sh use hyprctl).
+bindsym $mod+a exec xset dpms force off
+bindsym $mod+o exec xset dpms force on
+
+# --- focus -------------------------------------------------------------------
+bindsym $mod+Left  focus left
+bindsym $mod+Right focus right
+bindsym $mod+Up    focus up
+bindsym $mod+Down  focus down
+bindsym $mod+h focus left
+bindsym $mod+l focus right
+bindsym $mod+k focus up
+bindsym $mod+j focus down
+
+# --- workspaces --------------------------------------------------------------
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+6 workspace number 6
+bindsym $mod+7 workspace number 7
+bindsym $mod+8 workspace number 8
+bindsym $mod+9 workspace number 9
+bindsym $mod+0 workspace number 10
+
+bindsym $mod+Shift+1 move container to workspace number 1
+bindsym $mod+Shift+2 move container to workspace number 2
+bindsym $mod+Shift+3 move container to workspace number 3
+bindsym $mod+Shift+4 move container to workspace number 4
+bindsym $mod+Shift+5 move container to workspace number 5
+bindsym $mod+Shift+6 move container to workspace number 6
+bindsym $mod+Shift+7 move container to workspace number 7
+bindsym $mod+Shift+8 move container to workspace number 8
+bindsym $mod+Shift+9 move container to workspace number 9
+bindsym $mod+Shift+0 move container to workspace number 10
+
+# Move the window within the workspace (h/l) or to the monitor above/below,
+# following it (k/j).
+bindsym $mod+Shift+h     move left
+bindsym $mod+Shift+l     move right
+bindsym $mod+Shift+Left  move left
+bindsym $mod+Shift+Right move right
+bindsym $mod+Shift+k    move container to output up; focus output up
+bindsym $mod+Shift+j    move container to output down; focus output down
+bindsym $mod+Shift+Up   move container to output up; focus output up
+bindsym $mod+Shift+Down move container to output down; focus output down
+
+# Send the whole workspace to another monitor.
+bindsym $mod+Ctrl+h     move workspace to output left
+bindsym $mod+Ctrl+l     move workspace to output right
+bindsym $mod+Ctrl+Left  move workspace to output left
+bindsym $mod+Ctrl+Right move workspace to output right
+bindsym $mod+Ctrl+k    move workspace to output up
+bindsym $mod+Ctrl+j    move workspace to output down
+bindsym $mod+Ctrl+Up   move workspace to output up
+bindsym $mod+Ctrl+Down move workspace to output down
+
+# Previous / next workspace on the current monitor.
+bindsym $mod+Mod1+l workspace next_on_output
+bindsym $mod+Mod1+h workspace prev_on_output
+bindsym $mod+button5 workspace next
+bindsym $mod+button4 workspace prev
+
+# --- "special" workspaces ----------------------------------------------------
+# i3 has one scratchpad; marks give it the three named ones. Shift+key marks the
+# focused window and hides it, the plain key shows or hides it again.
+bindsym $mod+s [con_mark="terminal"] scratchpad show
+bindsym $mod+Shift+s mark terminal, move scratchpad
+bindsym $mod+n [con_mark="background"] scratchpad show
+bindsym $mod+Shift+n mark background, move scratchpad
+bindsym $mod+t [con_mark="background2"] scratchpad show
+bindsym $mod+Shift+t mark background2, move scratchpad
+
+# --- mouse -------------------------------------------------------------------
+# Mod + left drag moves a floating window, Mod + right drag resizes it.
+floating_modifier $mod
+
+# --- system ------------------------------------------------------------------
+bindsym Ctrl+Mod1+semicolon exec shutdown now
+bindsym Ctrl+Mod1+j exec reboot
+bindsym Ctrl+Mod1+q exec i3lock -c 000000 && systemctl suspend
+bindsym Ctrl+Mod1+k exec i3lock -c 000000 && systemctl hibernate
+
+# --- dotool pointer keys -----------------------------------------------------
+bindsym Ctrl+Shift+Mod1+Return    exec echo "click left" | dotool
+bindsym Ctrl+Shift+Mod1+backslash exec echo "click right" | dotool
+bindsym Ctrl+Shift+Mod1+n exec echo "mousemove 150 0" | dotool
+bindsym Ctrl+Shift+Mod1+h exec echo "mousemove -150 0" | dotool
+bindsym Ctrl+Shift+Mod1+c exec echo "mousemove 0 -150" | dotool
+bindsym Ctrl+Shift+Mod1+t exec echo "mousemove 0 150" | dotool
+bindsym Ctrl+Shift+Mod1+Right exec echo "mousemove 25 0" | dotool
+bindsym Ctrl+Shift+Mod1+Left  exec echo "mousemove -25 0" | dotool
+bindsym Ctrl+Shift+Mod1+Up    exec echo "mousemove 0 -25" | dotool
+bindsym Ctrl+Shift+Mod1+Down  exec echo "mousemove 0 25" | dotool
+
+# --- media keys --------------------------------------------------------------
+bindsym XF86AudioRaiseVolume exec wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+
+bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym XF86AudioMute        exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym XF86AudioMicMute     exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+bindsym XF86AudioNext  exec playerctl next
+bindsym XF86AudioPause exec playerctl play-pause
+bindsym XF86AudioPlay  exec playerctl play-pause
+bindsym XF86AudioPrev  exec playerctl previous
+
+# --- bar ---------------------------------------------------------------------
+bar {
+    status_command i3status
+    position top
+}
+
+# --- monitors ----------------------------------------------------------------
+# Same pixel layout as hyprland.lua, but with the names the nvidia X driver
+# uses (DFP-0/1/2 in Xorg.1.log), not the Hyprland ones: DVI-D-0 is the
+# Samsung S24F350, HDMI-0 the LC32G5xT, DP-0 the MSI G274CV. Scales are not
+# carried over (see programs/desktop/i3.nix); a name that does not exist is
+# just an xrandr error.
+exec_always --no-startup-id xrandr \
+    --output DVI-D-0 --mode 1920x1080 --pos 0x0 \
+    --output HDMI-0 --mode 2560x1440 --rate 144 --pos 1920x0 \
+    --output DP-0 --mode 1920x1080 --pos 4480x0
+
+workspace 1 output DVI-D-0
+workspace 2 output DVI-D-0
+workspace 3 output HDMI-0
+workspace 4 output HDMI-0
+workspace 5 output DP-0
+workspace 6 output DP-0
+workspace 10 output HDMI-0

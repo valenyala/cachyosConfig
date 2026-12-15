@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Ported from nixos/wayvnc.nix + lib/headless-stream.nix
+set -euo pipefail
+
+port=5900
+waybarSignal=8
+pidfile="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.pid"
+namefile="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.output"
+logfile="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.log"
+markfile="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.suspended"
+
+note() {
+  notify-send -a wayvnc "$1" "${2:-}" || true
+}
+
+refresh_waybar() {
+  pkill -RTMIN+${waybarSignal} waybar 2>/dev/null || true
+}
+
+start_server() {
+  nohup wayvnc -o "$1" 0.0.0.0 "$port" >"$logfile" 2>&1 &
+  local pid=$!
+  disown "$pid"
+
+  sleep 0.5
+  if ! kill -0 "$pid" 2>/dev/null; then
+    return 1
+  fi
+
+  printf '%s' "$pid" > "$pidfile"
+}
+
+[ -e "$markfile" ] || exit 0
+rm -f "$markfile"
+
+name="$(cat "$namefile" 2>/dev/null || true)"
+if [ -z "$name" ]; then
+  exit 0
+fi
+
+# Let the NVIDIA driver settle for a moment after resume before capturing.
+sleep 2
+
+if ! hyprctl -j monitors all | jq -e --arg n "$name" 'any(.[]; .name == $n)' >/dev/null; then
+  exec wayvnc-toggle
+fi
+
+if ! start_server "$name"; then
+  echo "wayvnc-resume: wayvnc did not restart -- see $logfile" >&2
+  note "Virtual screen off" "wayvnc did not come back after sleep. See $logfile"
+  exit 1
+fi
+refresh_waybar

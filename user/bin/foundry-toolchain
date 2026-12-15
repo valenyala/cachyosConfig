@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Ported from pkgs/foundry-toolchain.nix
+set -euo pipefail
+
+state_dir="$HOME/.config/foundry-toolchain"
+state_file="$state_dir/variant"
+
+current() {
+  if [ -r "$state_file" ]; then
+    cat "$state_file"
+  else
+    echo "mainnet"
+  fi
+}
+
+case "${1:-status}" in
+  mainnet|zksync)
+    mkdir -p "$state_dir"
+    printf '%s\n' "$1" > "$state_file"
+    echo "foundry-toolchain: active variant set to $1"
+    ;;
+  status)
+    echo "foundry-toolchain: $(current)"
+    ;;
+  *)
+    echo "usage: foundry-toolchain <mainnet|zksync|status>" >&2
+    exit 1
+    ;;
+esac

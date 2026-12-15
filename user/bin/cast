@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Dispatcher for cast (mainnet vs zksync), ported from pkgs/foundry-toolchain.nix
+set -euo pipefail
+
+state_file="$HOME/.config/foundry-toolchain/variant"
+variant="mainnet"
+if [ -r "$state_file" ]; then
+  variant="$(cat "$state_file")"
+fi
+
+case "$variant" in
+  zksync)
+    exec "$HOME/.local/lib/foundry-zksync/cast" "$@"
+    ;;
+  mainnet|"")
+    exec "$HOME/.local/lib/foundry-mainnet/cast" "$@"
+    ;;
+  *)
+    echo "cast: unknown foundry-toolchain variant '$variant' in $state_file" >&2
+    exit 1
+    ;;
+esac

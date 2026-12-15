@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Ported from nixos/audio-share.nix
+set -euo pipefail
+
+auto=1
+background=1
+up_args=()
+extra=()
+
+usage() {
+  cat <<'EOF'
+usage: audio-share-restart [-p PORT] [-f] [--pick] [--no-start] [-- AS_CMD_ARGS...]
+
+Stop the running audio-share server (and remove its firewall rules), then
+start it again. Defaults to --auto --background so it reuses the last
+interface without prompting and stays detached from the terminal.
+
+  -p, --port PORT   port to listen on (default 65530, TCP and UDP)
+  -f, --foreground  stay attached to the terminal instead of backgrounding
+      --pick        prompt for the interface instead of reusing the last one
+  -a, --auto        reuse the remembered interface without asking (default)
+  -b, --background  detach the server from the terminal (default)
+      --no-start    only touch the firewall, do not start the server
+  --                pass everything after this to as-cmd
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -p|--port)
+      port="${2:-}"
+      [ -n "$port" ] || { echo "audio-share-restart: --port needs a value" >&2; exit 1; }
+      case "$port" in
+        ""|*[!0-9]*) echo "audio-share-restart: port must be a number, got '$port'" >&2; exit 1 ;;
+      esac
+      up_args+=(-p "$port")
+      shift 2
+      ;;
+    -f|--foreground) background=0; shift ;;
+    --pick) auto=0; shift ;;
+    -a|--auto) auto=1; shift ;;
+    -b|--background) background=1; shift ;;
+    --no-start) up_args+=(--no-start); shift ;;
+    -h|--help) usage; exit 0 ;;
+    --) shift; extra=(-- "$@"); break ;;
+    *) echo "audio-share-restart: unknown option: $1" >&2; usage >&2; exit 1 ;;
+  esac
+done
+
+if [ "$auto" -eq 1 ]; then
+  up_args+=(--auto)
+fi
+if [ "$background" -eq 1 ]; then
+  up_args+=(--background)
+fi
+
+/usr/local/bin/audio-share-down
+exec /usr/local/bin/audio-share-up "${up_args[@]}" "${extra[@]}"
