@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# 05-network-services.sh — SSH, Avahi mDNS (+ nsswitch.conf), Deskflow, and native nftables LAN firewall.
-# Disables CachyOS's default ufw service so nftables.service owns the ruleset cleanly without conflict.
+# 05-network-services.sh — SSH, Avahi mDNS (+ nsswitch.conf), Deskflow, and CachyOS default ufw LAN firewall.
 # Ported from nixos/ssh.nix, nixos/mdns.nix, nixos/localsend.nix, nixos/deskflow.nix, nixos/urserver.nix, lib/lan.nix.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -30,20 +29,43 @@ systemctl enable --now avahi-daemon.service
 log "Installing Deskflow"
 pacman_install deskflow
 
-# 4. Native nftables firewall (disable CachyOS's default ufw first to avoid conflicts)
-if systemctl list-unit-files ufw.service >/dev/null 2>&1; then
-  log "Disabling CachyOS default ufw.service in favor of native nftables.service"
-  systemctl disable --now ufw.service 2>/dev/null || true
-fi
+# 4. CachyOS default firewall (ufw) — LAN-only rules for $LAN_SUBNET + mDNS
+log "Configuring ufw LAN-only rules for ${LAN_SUBNET}"
+pacman_install ufw
 
-log "Configuring /etc/nftables.conf for LAN ${LAN_SUBNET}"
-pacman_install nftables
-tmpdir_nft="$(mktemp)"
-sed "s|^define LAN = .*|define LAN = ${LAN_SUBNET}|" "$REPO_DIR/system/etc/nftables.conf" > "$tmpdir_nft"
-nft -c -f "$tmpdir_nft"
-install -m 0644 "$tmpdir_nft" /etc/nftables.conf
-rm -f "$tmpdir_nft"
-systemctl enable --now nftables.service
-nft -f /etc/nftables.conf
+ufw default deny incoming >/dev/null
+ufw default allow outgoing >/dev/null
 
-ok "Network services and nftables LAN firewall configured."
+# Avahi / mDNS
+ufw allow 5353/udp comment 'mDNS' >/dev/null
+
+# SSH (LAN only)
+ufw allow from "$LAN_SUBNET" to any port 22 proto tcp comment 'SSH (LAN)' >/dev/null
+
+# LocalSend (LAN only)
+ufw allow from "$LAN_SUBNET" to any port 53317 proto tcp comment 'LocalSend (LAN)' >/dev/null
+ufw allow from "$LAN_SUBNET" to any port 53317 proto udp comment 'LocalSend (LAN)' >/dev/null
+
+# Deskflow (LAN only)
+ufw allow from "$LAN_SUBNET" to any port 24800 proto tcp comment 'Deskflow (LAN)' >/dev/null
+
+# Unified Remote (LAN only; web UI 9510 stays localhost-only)
+ufw allow from "$LAN_SUBNET" to any port 9512 proto tcp comment 'Unified Remote (LAN)' >/dev/null
+ufw allow from "$LAN_SUBNET" to any port 9511:9512 proto udp comment 'Unified Remote (LAN)' >/dev/null
+
+# WayVNC (LAN only)
+ufw allow from "$LAN_SUBNET" to any port 5900 proto tcp comment 'WayVNC (LAN)' >/dev/null
+
+# Sunshine / Moonlight (LAN only, base port 47989)
+for p in 47984 47989 47990 48010; do
+  ufw allow from "$LAN_SUBNET" to any port "$p" proto tcp comment 'Sunshine (LAN)' >/dev/null
+done
+for p in 47998 47999 48000 48002 48010; do
+  ufw allow from "$LAN_SUBNET" to any port "$p" proto udp comment 'Sunshine (LAN)' >/dev/null
+done
+
+systemctl enable --now ufw.service
+ufw --force enable >/dev/null
+ufw reload >/dev/null
+
+ok "Network services and ufw LAN firewall configured."

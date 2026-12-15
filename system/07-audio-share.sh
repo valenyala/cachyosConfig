@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 07-audio-share.sh — Build audio-share (as-cmd) from source with protobuf/asio patches,
-# install runtime nftables helper, narrow NOPASSWD sudoers rule, and audio-share-{up,down,restart}.
+# install runtime ufw helper, narrow NOPASSWD sudoers rule, and audio-share-{up,down,restart}.
 # Ported from pkgs/audio-share.nix + nixos/audio-share.nix.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -10,7 +10,7 @@ log "Installing audio-share build & runtime dependencies"
 pacman_install \
   cmake gcc pkgconf git \
   asio cxxopts fmt pipewire protobuf spdlog zlib \
-  iproute2 gawk wofi libnotify procps-ng nftables
+  iproute2 gawk wofi libnotify procps-ng ufw
 
 if [ ! -x /usr/local/bin/as-cmd ]; then
   log "Building audio-share v${AUDIO_SHARE_VERSION} (as-cmd) from source"
@@ -54,7 +54,7 @@ else
   log "as-cmd already installed at /usr/local/bin/as-cmd — skipping build"
 fi
 
-# Install root nftables firewall helper + narrow sudoers rule
+# Install root ufw firewall helper + narrow sudoers rule
 install_file 0755 "$REPO_DIR/system/bin/audio-share-firewall" /usr/local/libexec/audio-share-firewall
 
 tmpdir_sudo="$(mktemp)"
@@ -68,4 +68,4 @@ for bin in audio-share-up audio-share-down audio-share-restart; do
   install_file 0755 "$REPO_DIR/system/bin/$bin" "/usr/local/bin/$bin"
 done
 
-ok "audio-share (as-cmd + wrappers + nftables helper) configured."
+ok "audio-share (as-cmd + wrappers + ufw helper) configured."

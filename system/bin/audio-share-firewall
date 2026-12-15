@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Root half of audio-share for Arch Linux (native nftables `inet filter audio_share` chain).
+# Root half of audio-share for CachyOS (default ufw firewall).
 # Installed at /usr/local/libexec/audio-share-firewall and invoked via narrow NOPASSWD sudo.
 set -euo pipefail
 
@@ -15,8 +15,8 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-if ! nft list chain inet filter audio_share >/dev/null 2>&1; then
-  echo "audio-share-firewall: nftables chain 'inet filter audio_share' not found -- is nftables.service active?" >&2
+if ! command -v ufw >/dev/null 2>&1; then
+  echo "audio-share-firewall: ufw is not installed" >&2
   exit 1
 fi
 
@@ -32,27 +32,30 @@ case "${1:-}" in
       ""|*[!0-9]*) echo "audio-share-firewall: invalid port '$port'" >&2; exit 1 ;;
     esac
 
-    for proto in tcp udp; do
-      nft add rule inet filter audio_share \
-        iifname "$iface" "$proto" dport "$port" accept comment "\"$tag\""
-    done
-    echo "opened ${port}/tcp and ${port}/udp on ${iface} (nftables)"
+    ufw allow in on "$iface" to any port "$port" proto tcp comment "$tag" >/dev/null
+    ufw allow in on "$iface" to any port "$port" proto udp comment "$tag" >/dev/null
+    echo "opened ${port}/tcp and ${port}/udp on ${iface} (ufw)"
     ;;
 
   close)
-    handles="$(nft -a list chain inet filter audio_share \
-      | grep -F "comment \"$tag\"" \
-      | awk '{ print $NF }' || true)"
+    # Delete tagged rules in reverse numeric order so indices don't shift under us.
+    mapfile -t nums < <(
+      ufw status numbered \
+        | awk -v tag="# ${tag}" 'index($0, tag) { if (match($0, /^\[ *([0-9]+)\]/, m)) print m[1] }' \
+        | sort -rn
+    )
+
     removed=0
-    for handle in $handles; do
-      nft delete rule inet filter audio_share handle "$handle"
+    for n in "${nums[@]}"; do
+      [ -n "$n" ] || continue
+      ufw --force delete "$n" >/dev/null
       removed=$((removed + 1))
     done
 
     if [ "$removed" -eq 0 ]; then
-      echo "no $tag rules were present (nftables)"
+      echo "no $tag rules were present (ufw)"
     else
-      echo "removed $removed $tag rule(s) (nftables)"
+      echo "removed $removed $tag rule(s) (ufw)"
     fi
     ;;
 
