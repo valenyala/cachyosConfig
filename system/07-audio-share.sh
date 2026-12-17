@@ -9,7 +9,7 @@ require_root
 log "Installing audio-share build & runtime dependencies"
 pacman_install \
   cmake gcc pkgconf git \
-  asio cxxopts fmt pipewire protobuf spdlog zlib \
+  asio cxxopts fmt pipewire protobuf spdlog \
   iproute2 gawk wofi libnotify procps-ng ufw
 
 if [ ! -x /usr/local/bin/as-cmd ]; then

@@ -8,7 +8,7 @@ require_root
 log "Installing base system tools"
 pacman_install \
   git vim wget curl pciutils usbutils ntfs-3g \
-  kbd terminus-font util-linux zsh networkmanager ufw \
+  kbd terminus-font util-linux zsh fish networkmanager ufw \
   intel-ucode
 
 # Hostname

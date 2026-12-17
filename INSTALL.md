@@ -53,7 +53,7 @@ Target partition layout on Disk 1 (identical to the NixOS layout — if you are 
 
 ## 3. First Boot (TTY) — Clone & Run System Setup
 
-Log in at the TTY as `valenyala` (note: CachyOS defaults to `fish` initially; `setup.sh system` switches your login shell to `zsh`).
+Log in at the TTY as `valenyala` (`fish`, the CachyOS default, stays the login shell).
 
 ```bash
 git clone https://github.com/valenyala/cachyosConfig.git ~/.config/cachyos
@@ -77,10 +77,10 @@ What this does (idempotently):
 - `02-nvidia-boot.sh`: Keeps `chwd`'s `linux-cachyos-nvidia-open` (or installs it if missing), installs `linux-cachyos-headers` + 32-bit GL/Vulkan + VAAPI, updates `/etc/mkinitcpio.conf` + rebuilds initramfs (`limine-mkinitcpio` / `mkinitcpio -P`), adds `nvidia_drm.modeset=1 nvidia.NVreg_PreserveVideoMemoryAllocations=1` to Limine/systemd-boot/GRUB, enables `nvidia-{suspend,hibernate,resume}`, and installs `pin-drm-connector` (boot + resume sleep hook).
 - `03-desktop-audio-bt.sh`: Installs Hyprland + ecosystem, Quickshell, `/etc/pam.d/quickshell-lock`, `uinput` + Mistel MD770 udev rules, PipeWire + 32-bit ALSA, BlueZ (`AutoEnable=true`) + Blueman, Xorg + i3 fallback, IBus + Rime, JetBrainsMono Nerd Font + Sarasa Gothic + Noto + FontAwesome, and `hollow-knight-cursor`.
 - `04-greeter.sh`: Installs `greetd`, builds patched `gtkgreet` 0.8 from source, installs greeter scripts/units, switches display manager to `greetd`.
-- `05-network-services.sh`: Configures SSH, Avahi (`valenyalaDesktop.local`) + `/etc/nsswitch.conf` `mdns_minimal`, Deskflow, and LAN-only `ufw` rules (`192.168.1.0/24`, keeping CachyOS's default firewall).
+- `05-network-services.sh`: Configures Avahi (`valenyalaDesktop.local`) + `/etc/nsswitch.conf` `mdns_minimal`, Deskflow, and LAN-only `ufw` rules (`192.168.1.0/24`, keeping CachyOS's default firewall).
 - `06-virtual-screens.sh`: Installs WayVNC, Sunshine configs/scripts, `virtual-screens-place`, and `sleep.target` stop units.
 - `07-audio-share.sh`: Compiles `audio-share` (`as-cmd` v0.3.4) from source with the protobuf/asio patches, installs the `ufw` `audio-share-firewall` helper + narrow NOPASSWD sudoers rule + `audio-share-{up,down,restart}`.
-- `08-containers-vm-gaming-obs.sh`: Installs socket-activated Docker + weekly prune timer + `lazydocker`, VirtualBox (`virtualbox-host-dkms` built against `linux-cachyos-headers`), `cachyos-gaming-meta` + Steam + GameMode + MangoHud + Protontricks, OBS Studio + `v4l2loopback-dkms`, sets user groups (`wheel`, `video`, `audio`, `input`, `uinput`, `docker`, `vboxusers`), and switches your shell from `fish` to `zsh`.
+- `08-containers-vm-gaming-obs.sh`: Installs socket-activated Docker + weekly prune timer + `lazydocker`, VirtualBox (`virtualbox-host-dkms` built against `linux-cachyos-headers`), `cachyos-gaming-meta` + Steam + GameMode + MangoHud + Protontricks, OBS Studio + `v4l2loopback-dkms`, sets user groups (`wheel`, `video`, `audio`, `input`, `uinput`, `docker`, `vboxusers`), and makes sure your login shell is `fish`.
 
 Reboot so the DKMS modules, early KMS initramfs, and `greetd` come up cleanly:
 
@@ -93,7 +93,7 @@ sudo reboot
 ## 4. Second Boot (TTY before Hyprland) — SSH Key, AUR & User Setup
 
 > **Stay at a TTY before logging into Hyprland the first time!**
-> At the `greetd`/`gtkgreet` screen, press `Ctrl+Alt+F2` and log in as `valenyala` (now in `zsh`).
+> At the `greetd`/`gtkgreet` screen, press `Ctrl+Alt+F2` and log in as `valenyala` (in `fish`).
 
 ### 4a. SSH Key (so Neovim config clones cleanly)
 
@@ -115,7 +115,7 @@ What this does:
 - `01-packages.sh`: Installs official + CachyOS/AUR packages (`sunshine`, `dotool`, `localsend-bin`, `unified-remote-server`, `brave-bin`, `google-chrome`, `ckbcomp`, `blobdrop`, `mdcat`, `discordo-git`, optional `medusa`/`android-studio`), sets `cap_sys_admin+p` on `sunshine`, symlinks `/usr/local/bin/urserver`, and compiles the `valen-dvorak-alt-intl` TTY console keymap with `ckbcomp`.
 - `02-custom-tools.sh`: Builds patched `wvkbd-mobintl` from source, installs Atlas, Foundry + `foundry-zksync` (`foundry-toolchain`), Agave + Anchor, `fnm`, Go recon tools, `uv` tools (`solc-select`, `slither-analyzer`, `neovim-remote`), `ngrok`, and Claude Code.
 - `03-dotfiles.sh`: Out-of-store symlinks every config from `~/.config/cachyos/dotfiles/` (backing up any pre-existing file to `*.backup.<ts>`).
-- `04-services-dconf.sh`: Installs `~/.local/bin/{vkbd-session,vkbd-toggle,gdrive-pull}`, enables user systemd units (`hyprpolkitagent`, `gdrive-pull.timer`, `urserver`, plus `ibus.service` launched by Hyprland), and applies IBus `dconf` settings.
+- `04-services-dconf.sh`: Installs `~/.local/bin/{vkbd-session,vkbd-toggle}`, enables user systemd units (`hyprpolkitagent`, `urserver`, plus `ibus.service` launched by Hyprland), and applies IBus `dconf` settings.
 - `05-dev-bootstrap.sh`: Clones `~/.config/nvim`, installs `~/.npm-global` Solidity/VSCode LSPs, creates `~/Wallpapers/Games` and `~/Screenshots`, and checks `gh`/`rclone` auth.
 
 Verify the Hyprland symlink landed:
@@ -132,15 +132,10 @@ Switch back to `Ctrl+Alt+F1` and log into Hyprland via `gtkgreet`!
 ## 5. Manual Post-Install Steps
 
 1. **GitHub CLI**: `gh auth login`
-2. **Google Drive (`rclone`)**:
-   ```bash
-   rclone config   # new remote `gdrive` (drive, scope drive.readonly, auto config)
-   systemctl --user start gdrive-pull
-   ```
-3. **Sunshine / Moonlight Pairing**:
+2. **Sunshine / Moonlight Pairing**:
    - Visit `https://localhost:47990` and pair Moonlight.
    - If the stream is black under NVENC DMA-BUF, set `SUNSHINE_ENCODER="software"` in `~/.config/cachyos/config.env` and re-run `sudo ~/.config/cachyos/setup.sh system/06-virtual-screens.sh`.
-4. **Optional apps**:
+3. **Optional apps**:
    - **Google Antigravity IDE (`agy`)**: Install via AUR or <https://antigravity.google>.
    - **Burp Suite Community**: Unpack to `~/BurpSuiteCommunity/` (`burp` alias).
    - **EZVIZ Studio (Wine)**: Prefix at `~/.local/share/wineprefixes/ezviz` (`ezviz` / `ezvizK` aliases).

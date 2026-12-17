@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 05-dev-bootstrap.sh — Clone nvim config, install ~/.npm-global Solidity/VSCode LSPs,
-# and verify gh/rclone auth status.
-# Ported from home.activation.{nvimConfig,nvimNpmTools,ghAuthReminder,gdriveConfigReminder}.
+# and verify gh auth status.
+# Ported from home.activation.{nvimConfig,nvimNpmTools,ghAuthReminder}.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 require_non_root
@@ -43,12 +43,6 @@ mkdir -p "$HOME/Wallpapers/Games" "$HOME/Screenshots"
 
 if [ ! -f "$HOME/.config/gh/hosts.yml" ]; then
   warn "GitHub CLI not authenticated — run: gh auth login"
-fi
-
-if command -v rclone >/dev/null 2>&1; then
-  if ! rclone listremotes 2>/dev/null | grep -qx "gdrive:"; then
-    warn "rclone remote 'gdrive' not configured — run: rclone config"
-  fi
 fi
 
 ok "Dev bootstrap and auth checks complete."

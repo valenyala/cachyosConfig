@@ -22,9 +22,10 @@ sudo pacman -S --needed --noconfirm \
   htop github-cli neovim zellij eza bat zoxide starship lazygit glow \
   ripgrep fd fastfetch tree zip unzip ffmpeg direnv fzf \
   go make gcc nodejs npm yarn pnpm rustup uv \
+  antigravity-cli \
   jdk-openjdk \
   tree-sitter-cli lua-language-server bash-language-server pyright texlab \
-  ffuf gobuster sqlmap hydra
+  gobuster sqlmap hydra
 
 # TeX Live full (~5GB download); set SKIP_TEXLIVE=1 to install later
 if [ "${SKIP_TEXLIVE:-0}" -eq 0 ]; then
@@ -43,8 +44,11 @@ AUR_PKGS=(
   brave-bin
   google-chrome
   ckbcomp
-  blobdrop
   mdcat
+  ffuf
+  herdr-bin
+  obs-pipewire-audio-capture
+  wlrobs
   discordo-git
 )
 for pkg in "${AUR_PKGS[@]}"; do

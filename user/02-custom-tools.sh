@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 02-custom-tools.sh — Build/install patched wvkbd, Atlas, Foundry (+ zksync dispatcher),
-# Agave Solana CLI + Anchor, fnm, Go recon tools, uv CLI tools, ngrok, and Claude Code.
+# Agave Solana CLI + Anchor, fnm, aderyn, Go recon tools, uv CLI tools, ngrok, and Claude Code.
 # Ported from pkgs/* and programs/{desktop/keyboard,ai,solana,security,nvim,shell/*}.nix.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -172,17 +172,36 @@ if ! command -v ngrok >/dev/null 2>&1; then
 fi
 
 # ---------------------------------------------------------------------------
-# 9. AI CLIs (Claude Code; reminder for Antigravity IDE)
+# 8b. Aderyn Solidity static analyzer (prebuilt release; not packaged in AUR)
 # ---------------------------------------------------------------------------
-if ! command -v claude >/dev/null 2>&1; then
-  log "Installing Claude Code into ~/.npm-global"
-  mkdir -p "$HOME/.npm-global"
-  npm_config_prefix="$HOME/.npm-global" npm install --global --no-fund --no-audit @anthropic-ai/claude-code \
-    || warn "claude-code npm install failed"
+if ! command -v aderyn >/dev/null 2>&1; then
+  log "Installing aderyn v${ADERYN_VERSION} into ~/.local/bin"
+  tmpdir="$(mktemp -d)"
+  curl -fsSL -o "$tmpdir/aderyn.tar.xz" \
+    "https://github.com/Cyfrin/aderyn/releases/download/aderyn-v${ADERYN_VERSION}/aderyn-x86_64-unknown-linux-gnu.tar.xz" \
+    && tar -xJf "$tmpdir/aderyn.tar.xz" -C "$tmpdir" \
+    && install -m 0755 "$(find "$tmpdir" -type f -name aderyn | head -n 1)" "$HOME/.local/bin/aderyn" \
+    || warn "aderyn download failed"
+  rm -rf "$tmpdir"
+fi
+
+# ---------------------------------------------------------------------------
+# 9. AI CLIs (Claude Code native build; agy comes from antigravity-cli in 01-packages)
+# ---------------------------------------------------------------------------
+# Drop any old npm-installed copy so it can't shadow the native ~/.local/bin/claude.
+if [ -d "$HOME/.npm-global/lib/node_modules/@anthropic-ai/claude-code" ]; then
+  log "Removing npm-installed Claude Code from ~/.npm-global"
+  npm_config_prefix="$HOME/.npm-global" npm uninstall --global @anthropic-ai/claude-code \
+    || warn "failed to remove npm claude-code"
+fi
+
+if [ ! -x "$HOME/.local/bin/claude" ]; then
+  log "Installing Claude Code (native) into ~/.local/bin"
+  curl -fsSL https://claude.ai/install.sh | bash || warn "Claude Code native install failed"
 fi
 
 if ! command -v agy >/dev/null 2>&1; then
-  warn "Google Antigravity (agy) not detected — install from AUR or antigravity.google"
+  warn "Antigravity CLI (agy) not found — install with: sudo pacman -S antigravity-cli"
 fi
 
 ok "Custom user tools installation complete."

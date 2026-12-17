@@ -7,9 +7,17 @@ require_non_root
 D="$REPO_DIR/dotfiles"
 S="$REPO_DIR/scripts"
 
+# Canonical path: hyprland.lua, config.fish, ibus.service and the docs all refer to
+# ~/.config/cachyos. If the repo was cloned elsewhere (e.g. ~/.config/cachyosConfig),
+# point that path at it so those references resolve.
+if [ "$REPO_DIR" != "$HOME/.config/cachyos" ]; then
+  link_file "$REPO_DIR" "$HOME/.config/cachyos"
+fi
+
 # Shell & user environment
 link_file "$D/shell/.zshrc"                    "$HOME/.zshrc"
 link_file "$D/shell/.zprofile"                 "$HOME/.zprofile"
+link_file "$D/fish/config.fish"               "$HOME/.config/fish/config.fish"
 link_file "$D/environment.d/10-user-path.conf" "$HOME/.config/environment.d/10-user-path.conf"
 
 # Zathura

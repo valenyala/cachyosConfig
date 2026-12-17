@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 08-containers-vm-gaming-obs.sh — Socket-activated Docker + weekly prune, VirtualBox (DKMS against
 # CachyOS kernel headers), CachyOS gaming stack + Steam/GameMode/MangoHud/Protontricks,
-# OBS Studio + v4l2loopback-dkms, and user groups/zsh (replacing CachyOS default fish).
+# OBS Studio + v4l2loopback-dkms, and user groups/fish login shell (CachyOS default).
 # Ported from nixos/docker.nix, nixos/virtualbox.nix, nixos/steam.nix, nixos/obs.nix, nixos/users.nix.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -39,13 +39,13 @@ pacman_install obs-studio v4l2loopback-dkms
 install_file 0644 "$REPO_DIR/system/etc/modules-load.d/v4l2loopback.conf" /etc/modules-load.d/v4l2loopback.conf
 install_file 0644 "$REPO_DIR/system/etc/modprobe.d/v4l2loopback.conf" /etc/modprobe.d/v4l2loopback.conf
 
-# 5. User groups & login shell (switches from CachyOS default fish to zsh)
+# 5. User groups & login shell (fish, CachyOS default; zsh config kept as fallback)
 if id -u "$USERNAME" >/dev/null 2>&1; then
-  log "Ensuring user '$USERNAME' has all required groups and zsh login shell"
+  log "Ensuring user '$USERNAME' has all required groups and fish login shell"
   ensure_user_in_groups "$USERNAME" wheel video audio input uinput docker vboxusers
-  ZSH_PATH="$(command -v zsh)"
-  if [ -n "$ZSH_PATH" ] && [ "$(getent passwd "$USERNAME" | cut -d: -f7)" != "$ZSH_PATH" ]; then
-    chsh -s "$ZSH_PATH" "$USERNAME"
+  FISH_PATH="$(command -v fish)"
+  if [ -n "$FISH_PATH" ] && [ "$(getent passwd "$USERNAME" | cut -d: -f7)" != "$FISH_PATH" ]; then
+    chsh -s "$FISH_PATH" "$USERNAME"
   fi
 else
   warn "User '$USERNAME' does not exist yet — create it first and re-run 08-containers-vm-gaming-obs.sh"

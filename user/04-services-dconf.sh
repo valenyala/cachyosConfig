@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 04-services-dconf.sh — Install user helper scripts, enable systemd --user units, and apply IBus dconf settings.
-# Ported from programs/desktop/{input,polkit,keyboard}.nix, programs/gdrive.nix, nixos/urserver.nix.
+# Ported from programs/desktop/{input,polkit,keyboard}.nix, nixos/urserver.nix.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 require_non_root
@@ -10,20 +10,16 @@ mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user/hyprpolkitagent.service.
 # Install user helper binaries
 install -m 0755 "$REPO_DIR/user/bin/vkbd-session" "$HOME/.local/bin/vkbd-session"
 install -m 0755 "$REPO_DIR/user/bin/vkbd-toggle"  "$HOME/.local/bin/vkbd-toggle"
-install -m 0755 "$REPO_DIR/user/bin/gdrive-pull"  "$HOME/.local/bin/gdrive-pull"
 
 # Link systemd --user units & drop-ins
 U="$REPO_DIR/dotfiles/systemd-user"
 link_file "$U/ibus.service"                 "$HOME/.config/systemd/user/ibus.service"
-link_file "$U/gdrive-pull.service"          "$HOME/.config/systemd/user/gdrive-pull.service"
-link_file "$U/gdrive-pull.timer"            "$HOME/.config/systemd/user/gdrive-pull.timer"
 link_file "$U/urserver.service"             "$HOME/.config/systemd/user/urserver.service"
 link_file "$U/hyprpolkitagent-restart.conf" "$HOME/.config/systemd/user/hyprpolkitagent.service.d/restart.conf"
 
 if systemctl --user show-environment >/dev/null 2>&1; then
   systemctl --user daemon-reload
   systemctl --user enable hyprpolkitagent.service 2>/dev/null || warn "hyprpolkitagent.service unit not found yet"
-  systemctl --user enable --now gdrive-pull.timer || true
   if [ -x /usr/local/bin/urserver ]; then
     systemctl --user enable --now urserver.service || true
   fi
