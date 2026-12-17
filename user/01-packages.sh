@@ -81,7 +81,8 @@ if command -v ckbcomp >/dev/null 2>&1 && [ -f /etc/xkb/symbols/valen ]; then
     sudo ln -sf /usr/local/share/kbd/keymaps/valen-dvorak-alt-intl.map.gz \
       /usr/share/kbd/keymaps/i386/dvorak/valen-dvorak-alt-intl.map.gz
   fi
-  printf 'KEYMAP=valen-dvorak-alt-intl\n' | sudo tee /etc/vconsole.conf >/dev/null
+  printf 'KEYMAP=valen-dvorak-alt-intl\nFONT=%s\n' "$CONSOLE_FONT" | sudo tee /etc/vconsole.conf >/dev/null
+  sudo systemctl restart systemd-vconsole-setup.service || true
 fi
 
 ok "Official and AUR packages installed."

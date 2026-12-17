@@ -8,7 +8,7 @@ require_root
 log "Installing base system tools"
 pacman_install \
   git vim wget curl pciutils usbutils ntfs-3g \
-  kbd util-linux zsh networkmanager ufw \
+  kbd terminus-font util-linux zsh networkmanager ufw \
   intel-ucode
 
 # Hostname
@@ -78,6 +78,10 @@ if "</layoutList>" in text:
 PY
 fi
 
+# TTY console keymap: keep whatever is already set (e.g. the compiled `valen` map) unless we compile it now
+VCONSOLE_KEYMAP="$(sed -n 's/^KEYMAP=//p' /etc/vconsole.conf 2>/dev/null | head -n1 || true)"
+: "${VCONSOLE_KEYMAP:=dvorak}"
+
 # Compile TTY console keymap if ckbcomp is installed (AUR package `ckbcomp` installed in user/01-packages.sh)
 if command -v ckbcomp >/dev/null 2>&1; then
   log "Compiling TTY console keymap valen-dvorak-alt-intl"
@@ -87,15 +91,20 @@ if command -v ckbcomp >/dev/null 2>&1; then
   if [ -d /usr/share/kbd/keymaps/i386/dvorak ]; then
     ln -sf "${KEYMAP_DIR}/valen-dvorak-alt-intl.map.gz" /usr/share/kbd/keymaps/i386/dvorak/valen-dvorak-alt-intl.map.gz
   fi
-  cat > /etc/vconsole.conf <<'EOF'
-KEYMAP=valen-dvorak-alt-intl
-EOF
+  VCONSOLE_KEYMAP="valen-dvorak-alt-intl"
 else
   warn "ckbcomp not installed yet (AUR package); user/01-packages.sh will install it and compile the TTY keymap"
-  if [ ! -f /etc/vconsole.conf ]; then
-    echo "KEYMAP=dvorak" > /etc/vconsole.conf
-  fi
 fi
+
+# /etc/vconsole.conf: keymap + larger Terminus font (CONSOLE_FONT in config.env).
+# Read by systemd-vconsole-setup and the mkinitcpio consolefont/sd-vconsole hook.
+log "Writing /etc/vconsole.conf (KEYMAP=${VCONSOLE_KEYMAP}, FONT=${CONSOLE_FONT})"
+cat > /etc/vconsole.conf <<EOF
+KEYMAP=${VCONSOLE_KEYMAP}
+FONT=${CONSOLE_FONT}
+EOF
+systemctl restart systemd-vconsole-setup.service \
+  || warn "systemd-vconsole-setup failed; TTY font applies after reboot"
 
 # X11 default keyboard snippet (for startx / i3 fallback)
 install -d -m 0755 /etc/X11/xorg.conf.d
