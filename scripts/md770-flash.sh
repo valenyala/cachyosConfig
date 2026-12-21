@@ -70,7 +70,7 @@ sudo udevadm settle
 for n in "${nodes[@]}"; do
   dev="/dev/$(basename "$n")"
   getfacl -p "$dev" 2>/dev/null | grep -q "^user:$USER:rw-" \
-    || die "$dev is not openable as $USER; is /etc/udev/rules.d/99-mistel-md770.rules active?"
+    || die "$dev is not openable as $USER; is /etc/udev/rules.d/70-mistel-md770.rules active?"
 done
 
 echo "md770-flash: flashing $half with $(basename "$exe")"

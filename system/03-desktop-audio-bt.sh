@@ -32,7 +32,8 @@ log "Configuring uinput and Mistel MD770 udev rules"
 ensure_group uinput
 install_file 0644 "$REPO_DIR/system/etc/modules-load.d/uinput.conf" /etc/modules-load.d/uinput.conf
 install_file 0644 "$REPO_DIR/system/etc/udev/rules.d/99-uinput.rules" /etc/udev/rules.d/99-uinput.rules
-install_file 0644 "$REPO_DIR/system/etc/udev/rules.d/99-mistel-md770.rules" /etc/udev/rules.d/99-mistel-md770.rules
+install_file 0644 "$REPO_DIR/system/etc/udev/rules.d/70-mistel-md770.rules" /etc/udev/rules.d/70-mistel-md770.rules
+rm -f /etc/udev/rules.d/99-mistel-md770.rules  # uaccess must be tagged before 73-seat-late.rules
 modprobe uinput || true
 udevadm control --reload-rules
 udevadm trigger
