@@ -163,6 +163,9 @@ alias viZsh vizsh
 
 # scripts & desktop helpers
 alias ibusR 'systemctl --user restart ibus.service'
+# keyboard layout (Hyprland + ibus): qwerty toggles QWERTY <-> valen, valen forces valen
+alias qwerty '~/.scripts/qwerty.sh'
+alias valen '~/.scripts/dvorak.sh'
 alias sscrcpy '~/.config/cachyos/scripts/scrcpy.sh'
 alias wsmove '~/.config/cachyos/scripts/wsmove.sh'
 alias dockerdown '~/.config/cachyos/scripts/docker-power.sh down'

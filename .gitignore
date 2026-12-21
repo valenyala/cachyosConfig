@@ -3,3 +3,6 @@ dotfiles/quickshell/colors.json
 dotfiles/quickshell/colors.json.tmp.*
 
 logs/
+
+# Runtime log CachyOS Hello writes into its working directory.
+cachyos-hello/

@@ -49,6 +49,7 @@ AUR_PKGS=(
   herdr-bin
   obs-pipewire-audio-capture
   wlrobs
+  obs-advanced-scene-switcher
   discordo-git
 )
 for pkg in "${AUR_PKGS[@]}"; do
