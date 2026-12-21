@@ -130,6 +130,19 @@ hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 hl.env("GBM_BACKEND", "nvidia-drm")
 hl.env("SUDO_ASKPASS", "/home/valenyala/.config/cachyos/scripts/askpass.sh")
 
+-- environment.d/10-user-path.conf only reaches the systemd --user manager, not
+-- this process (the display manager starts Hyprland), so ~/.local/bin was
+-- missing here. Without it, binds like fileManager fail and wofi's drun hides
+-- any .desktop entry whose Exec it cannot find on PATH (Atlas). Guarded so a
+-- config reload does not prepend it again.
+do
+    local userBin = os.getenv("HOME") .. "/.local/bin"
+    local path = os.getenv("PATH") or "/usr/local/bin:/usr/bin"
+    if not (":" .. path .. ":"):find(":" .. userBin .. ":", 1, true) then
+        hl.env("PATH", userBin .. ":" .. path)
+    end
+end
+
 
 -----------------------
 ----- PERMISSIONS -----
