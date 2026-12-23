@@ -2,7 +2,7 @@
 # Antigravity CLI (agy) status line: plan quota used for the current model.
 # Reads the session JSON on stdin and prints, for example:
 #   5h 22% ↻14:30 · 7d 78% ↻Fri 09:00
-# Same look as programs/claude/statusline.sh, but agy reports quota as
+# Same look as dotfiles/claude/statusline.sh, but agy reports quota as
 # *remaining* fractions (shown here as used = 100 - remaining), in four buckets: gemini-5h, gemini-weekly (Gemini
 # models) and 3p-5h, 3p-weekly (third-party models). Only the pair that applies
 # to the selected model is shown. A bucket that has never been used reports a

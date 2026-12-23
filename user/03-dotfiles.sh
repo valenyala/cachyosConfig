@@ -71,6 +71,23 @@ for f in "$D"/claude/skills/immunefi-recon/scripts/*.py; do
 done
 link_file "$D/antigravity/statusline.sh" "$HOME/.gemini/antigravity-cli/statusline.sh"
 
+# Point each CLI at its statusline. The CLIs rewrite their own settings.json, so
+# merge the one key in instead of symlinking the file.
+enable_statusline() {
+  local settings="$1" script="$2" merged
+  mkdir -p "$(dirname "$settings")"
+  [ -s "$settings" ] || (umask 077; echo '{}' > "$settings")
+  if ! merged="$(jq --arg c "$script" '.statusLine = ((.statusLine // {}) + {type: "command", command: $c})' "$settings")"; then
+    warn "Could not parse $settings; statusline not enabled"
+    return 0
+  fi
+  [ "$merged" = "$(jq . "$settings")" ] && return 0
+  printf '%s\n' "$merged" > "$settings"
+  log "enabled statusline in $settings"
+}
+enable_statusline "$HOME/.claude/settings.json" "$HOME/.claude/statusline.sh"
+enable_statusline "$HOME/.gemini/antigravity-cli/settings.json" "$HOME/.gemini/antigravity-cli/statusline.sh"
+
 log "Setting executable permissions on all user & hyprland scripts"
 chmod +x \
   "$D/hypr/randomizeWallpapers.sh" \
