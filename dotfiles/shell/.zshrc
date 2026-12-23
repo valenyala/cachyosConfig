@@ -127,7 +127,8 @@ alias vi='nvim'
 alias lg='lazygit'
 
 # AI CLIs
-alias claude='claude --dangerously-skip-permissions --remote-control'
+# session name (local + Remote Control): <folder>/<hostname>, expanded at run time
+alias claude='claude --dangerously-skip-permissions --name "${PWD:t}/${HOST}" --remote-control "${PWD:t}/${HOST}"'
 alias agy='agy --dangerously-skip-permissions --remote-control'
 
 # zsh config

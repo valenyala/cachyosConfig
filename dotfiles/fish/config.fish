@@ -144,7 +144,8 @@ alias vi nvim
 alias lg lazygit
 
 # AI CLIs
-alias claude 'claude --dangerously-skip-permissions --remote-control'
+# session name (local + Remote Control): <folder>/<hostname>, expanded at run time
+alias claude 'claude --dangerously-skip-permissions --name (basename "$PWD")/$hostname --remote-control (basename "$PWD")/$hostname'
 alias agy 'agy --dangerously-skip-permissions --remote-control'
 
 # shell config (the alias/src* names now point at this file)
