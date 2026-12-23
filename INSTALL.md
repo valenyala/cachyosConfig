@@ -77,10 +77,11 @@ What this does (idempotently):
 - `02-nvidia-boot.sh`: Keeps `chwd`'s `linux-cachyos-nvidia-open` (or installs it if missing), installs `linux-cachyos-headers` + 32-bit GL/Vulkan + VAAPI, updates `/etc/mkinitcpio.conf` + rebuilds initramfs (`limine-mkinitcpio` / `mkinitcpio -P`), adds `nvidia_drm.modeset=1 nvidia.NVreg_PreserveVideoMemoryAllocations=1` to Limine/systemd-boot/GRUB, enables `nvidia-{suspend,hibernate,resume}`, and installs `pin-drm-connector` (boot + resume sleep hook).
 - `03-desktop-audio-bt.sh`: Installs Hyprland + ecosystem, Quickshell, `/etc/pam.d/quickshell-lock`, `uinput` + Mistel MD770 udev rules, PipeWire + 32-bit ALSA, BlueZ (`AutoEnable=true`) + Blueman, Xorg + i3 fallback, IBus + Rime, JetBrainsMono Nerd Font + Sarasa Gothic + Noto + FontAwesome, and `hollow-knight-cursor`.
 - `04-greeter.sh`: Installs `greetd`, builds patched `gtkgreet` 0.8 from source, installs greeter scripts/units, switches display manager to `greetd`.
-- `05-network-services.sh`: Configures Avahi (`valenyalaDesktop.local`) + `/etc/nsswitch.conf` `mdns_minimal`, Deskflow, and LAN-only `ufw` rules (`192.168.1.0/24`, keeping CachyOS's default firewall).
+- `05-network-services.sh`: Configures Avahi (`valenyalaCachyos.local`) + `/etc/nsswitch.conf` `mdns_minimal`, Deskflow, and LAN-only `ufw` rules (`192.168.1.0/24`, keeping CachyOS's default firewall).
 - `06-virtual-screens.sh`: Installs WayVNC, Sunshine configs/scripts, `virtual-screens-place`, and `sleep.target` stop units.
 - `07-audio-share.sh`: Compiles `audio-share` (`as-cmd` v0.3.4) from source with the protobuf/asio patches, installs the `ufw` `audio-share-firewall` helper + narrow NOPASSWD sudoers rule + `audio-share-{up,down,restart}`.
 - `08-containers-vm-gaming-obs.sh`: Installs socket-activated Docker + weekly prune timer + `lazydocker`, VirtualBox (`virtualbox-host-dkms` built against `linux-cachyos-headers`), `cachyos-gaming-meta` + Steam + GameMode + MangoHud + Protontricks, OBS Studio + `v4l2loopback-dkms`, sets user groups (`wheel`, `video`, `audio`, `input`, `uinput`, `docker`, `vboxusers`), and makes sure your login shell is `fish`.
+- `09-file-sharing.sh`: Shares `/data` over Samba (`smb://valenyalaCachyos.local/data`, LAN-only, macOS-tuned) and asks for a Samba password on first run.
 
 Reboot so the DKMS modules, early KMS initramfs, and `greetd` come up cleanly:
 

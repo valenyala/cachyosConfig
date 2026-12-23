@@ -5,7 +5,7 @@ Native CachyOS port of `~/.config/nix` (NixOS + Home Manager) for this desktop m
 - **Hardware & Kernel**: Intel i5-12400F (`x86-64-v3` optimized CachyOS repos + `linux-cachyos` BORE kernel), NVIDIA GTX 1660 Ti (TU116, respects CachyOS `chwd` / `linux-cachyos-nvidia-open` + NVENC, optional via `ENABLE_NVIDIA`), 3 monitors (`DVI-D-1`, `HDMI-A-1`, `DP-1`), dual-boot with Windows 11 (`Limine` or `systemd-boot`).
 - **Desktop**: Hyprland 0.55+/0.57+ (`hyprland.lua`) + Quickshell (bar, lock screen, screensaver) + patched `gtkgreet` 0.8 under `greetd` + X11/i3 fallback (`startx`).
 - **Input**: Custom `valen` XKB layout (`us(dvorak-alt-intl)` + `ñ`/acute vowels) on Wayland, X11, and TTY console (`ckbcomp`, Terminus `ter-132b` font), IBus + Rime (Wayland-only via `/usr/lib/ibus/ibus-ui-gtk3`, no `DISPLAY` to avoid XI2 crash), patched `wvkbd` with Dvorak landscape layers.
-- **Services**: PipeWire + custom-built `audio-share` (`as-cmd`) with dynamic `ufw` helper, WayVNC + Sunshine/Moonlight headless virtual screens with sleep hooks, Avahi (`valenyalaDesktop.local` + `nss-mdns`), LAN-only `ufw` firewall (`192.168.1.0/24`, CachyOS default), LocalSend, Deskflow, Unified Remote, socket-activated Docker, VirtualBox (`DKMS` against `linux-cachyos-headers`), `cachyos-gaming-meta` + Steam + GameMode + MangoHud + Protontricks, `ananicy-cpp` + `cachyos-ananicy-rules`, and OBS Studio + `v4l2loopback-dkms`.
+- **Services**: PipeWire + custom-built `audio-share` (`as-cmd`) with dynamic `ufw` helper, WayVNC + Sunshine/Moonlight headless virtual screens with sleep hooks, Avahi (`valenyalaCachyos.local` + `nss-mdns`), LAN-only `ufw` firewall (`192.168.1.0/24`, CachyOS default), Samba share of `/data` for the Mac (`smb://valenyalaCachyos.local/data`), LocalSend, Deskflow, Unified Remote, socket-activated Docker, VirtualBox (`DKMS` against `linux-cachyos-headers`), `cachyos-gaming-meta` + Steam + GameMode + MangoHud + Protontricks, `ananicy-cpp` + `cachyos-ananicy-rules`, and OBS Studio + `v4l2loopback-dkms`.
 - *(Note: The NixOS `suspend-debug` / `keyboard-sleep-park` sleep-protection module is intentionally omitted.)*
 
 ## Quick Start
@@ -53,7 +53,7 @@ Day-to-day fish aliases (in `dotfiles/fish/config.fish`):
 ├── xkb/             # Custom `valen` XKB symbols
 ├── cursors/         # hollow-knight-cursor Xcursor theme
 ├── firmware/        # Mistel MD770BT-M firmware & flash guide
-├── system/          # Modular root setup (00..08), static /etc configs, /usr/local scripts, systemd units
+├── system/          # Modular root setup (00..09), static /etc configs, /usr/local scripts, systemd units
 ├── user/            # Modular user setup (00..05: paru, pacman+AUR, custom tools, dotfiles, user units/dconf, dev bootstrap)
 ├── dotfiles/        # Out-of-store symlinked configs (live-editable without re-running setup)
 └── scripts/         # Utility scripts (dvorak/rime/qwerty, askpass, docker-power, idle, wsmove, scrcpy, md770-flash)

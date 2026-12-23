@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Top-level entrypoint for ~/.config/cachyos
 # Usage:
-#   sudo ./setup.sh system          # Run all system/00..08 modules (as root)
+#   sudo ./setup.sh system          # Run all system/00..09 modules (as root)
 #   ./setup.sh user                 # Run all user/00..05 modules (as regular user)
 #   ./setup.sh all                  # Run system (via sudo) then user
 #   ./setup.sh list                 # List available individual modules
