@@ -4,7 +4,8 @@ pragma ComponentBehavior: Bound
 // on every monitor while the workspace exists, i.e. has been opened and still
 // holds windows. The one currently open on this monitor is bold. Clicking
 // toggles it on this monitor, same as the keybind; scrolling over the group
-// steps through them (up -> previous, down -> next, no wrap).
+// steps through them (up -> previous, down -> next, no wrap). Each label is the
+// letter of its keybind in hyprland.lua, not of the workspace name.
 
 import QtQuick
 import Quickshell.Hyprland
@@ -21,25 +22,44 @@ Rectangle {
         {
             name: "special:terminal",
             toggle: "terminal",
-            label: "T"
+            label: "S"
         },
         {
             name: "special:background",
             toggle: "background",
-            label: "P1"
+            label: "N"
         },
         {
             name: "special:background2",
             toggle: "background2",
-            label: "P2"
+            label: "T"
         }
     ]
 
     readonly property var present: defs.filter(d => Hyprland.workspaces.values.some(w => w.name === d.name))
-    readonly property string shown: Hyprland.monitors.values.find(m => m.name === root.monitor)?.lastIpcObject?.specialWorkspace?.name ?? ""
+    // lastIpcObject is a snapshot that Quickshell does not refresh when a special
+    // workspace opens or closes, nor on a config reload, so it is refreshed once
+    // here and only supplies the starting state. After that the `activespecial`
+    // event is the source: "<name>,<monitor>", with an empty name on close.
+    property var shownByEvent: undefined
+    readonly property string shown: shownByEvent ?? Hyprland.monitors.values.find(m => m.name === root.monitor)?.lastIpcObject?.specialWorkspace?.name ?? ""
 
     property string pending: ""
     onShownChanged: root.pending = ""
+
+    Component.onCompleted: Hyprland.refreshMonitors()
+
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event) {
+            if (event.name !== "activespecial")
+                return;
+            const [name, monitor] = event.parse(2);
+            if (monitor === root.monitor)
+                root.shownByEvent = name;
+        }
+    }
 
     visible: root.present.length > 0
     color: root.zone.valid ? root.zone.center : Appearance.tint(Appearance.surface0)
