@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# While special:terminal is open on a monitor, park that monitor's normal
-# windows on a hidden workspace so the wallpaper shows behind the terminal;
-# put them back when it closes. Hyprland has no "hide the rest" option --
-# dim_special only dims -- so this follows the socket2 `activespecial` event.
+# While any special workspace is open on a monitor, park that monitor's normal
+# windows on a hidden workspace so the wallpaper shows behind it; put them back
+# when it closes. Switching between special workspaces keeps them parked.
+# Hyprland has no "hide the rest" option -- dim_special only dims -- so this
+# follows the socket2 `activespecial` event.
 # Started from hyprland.lua; one instance per session.
 
-special="special:terminal"
 state="${XDG_RUNTIME_DIR}/special-wallpaper"
 mkdir -p "$state"
 
@@ -40,6 +40,7 @@ while IFS= read -r line; do
     case $line in
     activespecial\>\>*)
         IFS=, read -r name mon <<<"${line#*>>}"
-        if [ "$name" = "$special" ]; then hide "$mon"; else show "$mon"; fi ;;
+        # an empty name means the special workspace closed
+        if [ -n "$name" ]; then hide "$mon"; else show "$mon"; fi ;;
     esac
 done

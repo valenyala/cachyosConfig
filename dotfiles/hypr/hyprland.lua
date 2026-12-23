@@ -63,7 +63,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     -- hl.exec_cmd(terminal)
     hl.exec_cmd("hypridle")
-    -- wallpaper behind the SUPER+S terminal (parks the windows underneath)
+    -- wallpaper behind the special workspaces, SUPER+S/N/T (parks the windows underneath)
     hl.exec_cmd("~/.config/hypr/scripts/special-wallpaper.sh")
     -- Bar: quickshell draws the widgets. One process for every monitor, and it
     -- follows monitor hotplug on its own, so there is no launcher script here -- see the
