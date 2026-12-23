@@ -64,6 +64,11 @@ done
 link_file "$D/claude/statusline.sh" "$HOME/.claude/statusline.sh"
 link_file "$D/claude/skills/uv-python/SKILL.md" "$HOME/.claude/skills/uv-python/SKILL.md"
 link_file "$D/claude/skills/cli-anything-libreoffice/SKILL.md" "$HOME/.claude/skills/cli-anything-libreoffice/SKILL.md"
+link_file "$D/claude/skills/immunefi-report/SKILL.md" "$HOME/.claude/skills/immunefi-report/SKILL.md"
+link_file "$D/claude/skills/immunefi-recon/SKILL.md" "$HOME/.claude/skills/immunefi-recon/SKILL.md"
+for f in "$D"/claude/skills/immunefi-recon/scripts/*.py; do
+  link_file "$f" "$HOME/.claude/skills/immunefi-recon/scripts/$(basename "$f")"
+done
 link_file "$D/antigravity/statusline.sh" "$HOME/.gemini/antigravity-cli/statusline.sh"
 
 log "Setting executable permissions on all user & hyprland scripts"
