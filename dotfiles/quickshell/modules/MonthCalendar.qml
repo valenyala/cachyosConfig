@@ -26,11 +26,18 @@ Column {
 
     required property ZonePalette zone
 
-    // 0 is the current month. The drawer is re-created on every hover, so this
-    // resets on its own rather than needing to be watched over midnight.
+    // 0 is the current month.
     property int monthOffset: 0
+    property date today: new Date()
 
-    readonly property date today: new Date()
+    // The drawer is only hidden between hovers, not re-created, so both of these
+    // are reset each time it opens. Otherwise "today" would stay the day the bar
+    // was started, and the month would stay wherever it was last paged to.
+    onVisibleChanged: if (root.visible) {
+        root.today = new Date();
+        root.monthOffset = 0;
+    }
+
     readonly property date shown: new Date(root.today.getFullYear(), root.today.getMonth() + root.monthOffset, 1)
     readonly property int firstDayOfWeek: Qt.locale().firstDayOfWeek
 

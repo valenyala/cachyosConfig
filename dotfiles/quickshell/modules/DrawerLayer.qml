@@ -121,24 +121,40 @@ PanelWindow {
             zone: root.zone
         }
 
-        Rectangle {
+        // The clock's drawer is two panels. The calendar is the right-hand one, so
+        // it stays under the clock and the weather extends the drawer leftwards.
+        Row {
             id: calDrawer
 
             x: 3
             y: 4
             visible: drawerHolder.current === calDrawer
-            implicitWidth: calendar.implicitWidth + 12
-            implicitHeight: calendar.implicitHeight + 12
+            spacing: 6
 
-            radius: Appearance.pillRadius
-            color: root.zone.valid ? root.zone.panel : Qt.rgba(Appearance.base.r, Appearance.base.g, Appearance.base.b, 0.92)
-            border.width: 1
-            border.color: root.zone.valid ? root.zone.pill : Appearance.tint(Appearance.blue)
-
-            MonthCalendar {
-                id: calendar
-                anchors.centerIn: parent
+            DrawerPanel {
                 zone: root.zone
+                implicitWidth: weather.implicitWidth + 12
+                implicitHeight: calendarPanel.implicitHeight
+
+                WeatherForecast {
+                    id: weather
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    zone: root.zone
+                }
+            }
+
+            DrawerPanel {
+                id: calendarPanel
+                zone: root.zone
+                implicitWidth: calendar.implicitWidth + 12
+                implicitHeight: calendar.implicitHeight + 12
+
+                MonthCalendar {
+                    id: calendar
+                    anchors.centerIn: parent
+                    zone: root.zone
+                }
             }
         }
     }
