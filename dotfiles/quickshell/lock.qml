@@ -35,6 +35,12 @@ import qs.modules
 ShellRoot {
     id: root
 
+    // No hot reload. A reload builds a second WlSessionLock while the first still
+    // holds the session: at best that locks again, at worst it is a protocol
+    // error that kills this process and leaves the compositor locked with
+    // nothing drawing on it. Editing the bar must not be able to do that.
+    settings.watchFiles: false
+
     LockContext {
         id: lockCtx
 
@@ -49,10 +55,15 @@ ShellRoot {
         // Unlocking is not "stop drawing". The compositor only lets go of the
         // session when the client sends unlock_and_destroy, and quickshell does
         // that when the WlSessionLock is torn down -- so quit on the way out of
-        // `locked`, and give the Wayland connection a moment to flush it first.
+        // the lock, and give the Wayland connection a moment to flush it first.
         // Quitting the instant the password is accepted races that message and
         // leaves the session locked with no client.
-        onLockedChanged: if (!lock.locked) quit.start()
+        //
+        // On `secure` and not `locked`, because quickshell 0.3.2 never emits
+        // lockedChanged for an unlock: it releases the lock, then emits only if
+        // it is still locked. Waiting for that left this process running after
+        // every unlock, and lock.sh's `-n` then refused every lock after it.
+        onSecureChanged: if (!lock.secure) quit.start()
 
         surface: LockSurface {
             ctx: lockCtx
