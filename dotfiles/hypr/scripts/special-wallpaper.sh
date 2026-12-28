@@ -17,21 +17,36 @@ move() { # move <ws> <addr>...
     [ -n "$cmd" ] && hyprctl eval "$cmd" >/dev/null
 }
 
+# The workspace a monitor is on, as "<address> <selector>". Not by id: hyprctl
+# reports a null id for every named and special workspace, so matching on it
+# would park all of their windows too and put them back on a workspace "null".
+active() { # active <monitor>
+    hyprctl -j monitors | jq -r --arg m "$1" '.[] | select(.name==$m) | .activeWorkspace
+        | "\(.address) \(if .id then .id else "name:" + .name end)"'
+}
+
 hide() { # hide <monitor>
-    local mon=$1 wsid
+    local mon=$1 ws sel
     [ -e "$state/$mon" ] && return
-    wsid=$(hyprctl -j monitors | jq -r --arg m "$mon" '.[] | select(.name==$m) | .activeWorkspace.id')
-    hyprctl -j clients | jq -r --argjson w "$wsid" '.[] | select(.workspace.id==$w) | .address' >"$state/$mon"
-    echo "$wsid" >"$state/$mon.ws"
+    read -r ws sel < <(active "$mon")
+    # already on the parking workspace: nothing to put back anywhere
+    [ -z "$ws" ] || [ "$ws" = "hidden-$mon" ] && return
+    hyprctl -j clients | jq -r --arg w "$ws" '.[] | select(.workspace.address==$w) | .address' >"$state/$mon"
+    echo "$sel" >"$state/$mon.ws"
     mapfile -t addrs <"$state/$mon"
     move "name:hidden-$mon" "${addrs[@]}"
 }
 
 show() { # show <monitor>
-    local mon=$1
+    local mon=$1 ws sel
     [ -e "$state/$mon" ] || return
     mapfile -t addrs <"$state/$mon"
-    move "$(cat "$state/$mon.ws")" "${addrs[@]}"
+    sel=$(cat "$state/$mon.ws")
+    move "$sel" "${addrs[@]}"
+    # Cycling workspaces (e+1, m+1) can land on the parking one. It has just been
+    # emptied, so do not leave the monitor there.
+    read -r ws _ < <(active "$mon")
+    [ "$ws" = "hidden-$mon" ] && hyprctl dispatch "hl.dsp.focus({ workspace = '$sel' })" >/dev/null
     rm -f "$state/$mon" "$state/$mon.ws"
 }
 
