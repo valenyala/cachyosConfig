@@ -6,6 +6,10 @@ pragma ComponentBehavior: Bound
 // toggles it on this monitor, same as the keybind; scrolling over the group
 // steps through them (up -> previous, down -> next, no wrap). Each label is the
 // letter of its keybind in hyprland.lua, not of the workspace name.
+//
+// The home entry in front of them is the normal workspace: clicking it, or
+// scrolling up to it, closes whichever special workspace is open. It stays there
+// while none is, so the bar does not shift under the cursor on the way back.
 
 import QtQuick
 import Quickshell.Hyprland
@@ -21,17 +25,14 @@ Rectangle {
     readonly property var defs: [
         {
             name: "special:terminal",
-            toggle: "terminal",
             label: "S"
         },
         {
             name: "special:background",
-            toggle: "background",
             label: "N"
         },
         {
             name: "special:background2",
-            toggle: "background2",
             label: "T"
         }
     ]
@@ -44,8 +45,34 @@ Rectangle {
     property var shownByEvent: undefined
     readonly property string shown: shownByEvent ?? Hyprland.monitors.values.find(m => m.name === root.monitor)?.lastIpcObject?.specialWorkspace?.name ?? ""
 
-    property string pending: ""
-    onShownChanged: root.pending = ""
+    // Where the last dispatch is heading, until `shown` catches up. toggle_special
+    // on the one already on screen closes it, so a fast wheel burst has to step
+    // from the target, not from what the bar last saw. "" is the normal
+    // workspace, undefined is nothing in flight; the timer only covers a toggle
+    // that never lands.
+    property var pending: undefined
+    readonly property string current: pending ?? shown
+    onShownChanged: {
+        if (root.shown === root.pending)
+            root.pending = undefined;
+    }
+
+    Timer {
+        id: pendingTimeout
+        interval: 500
+        onTriggered: root.pending = undefined
+    }
+
+    // Switch this monitor to a special workspace, or to the normal one for "",
+    // which is done by toggling the open one off.
+    function go(name: string): void {
+        const from = root.current;
+        if (name === from)
+            return;
+        root.pending = name;
+        pendingTimeout.restart();
+        Hyprland.dispatch(`hl.dsp.workspace.toggle_special("${(name || from).replace("special:", "")}")`);
+    }
 
     Component.onCompleted: Hyprland.refreshMonitors()
 
@@ -71,21 +98,11 @@ Rectangle {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
         onWheel: event => {
-            const list = root.present;
-            if (list.length === 0)
-                return;
-            const up = event.angleDelta.y > 0;
-            const current = list.findIndex(d => d.name === (root.pending || root.shown));
-            // Nothing open yet: scroll up starts at the first, down at the last.
-            // Otherwise step like Workspaces.qml: up -> previous, no wrap.
-            const next = current < 0 ? (up ? 0 : list.length - 1) : current + (up ? -1 : 1);
-            if (next < 0 || next >= list.length)
-                return;
-            // toggle_special on the one already on screen would close it, so
-            // remember the target until `shown` catches up (a fast wheel burst
-            // otherwise re-toggles it off before the bar sees the change).
-            root.pending = list[next].name;
-            Hyprland.dispatch(`hl.dsp.workspace.toggle_special("${list[next].toggle}")`);
+            // Same as Workspaces.qml: up -> previous, no wrap. Home comes first.
+            const names = ["", ...root.present.map(d => d.name)];
+            const next = names.indexOf(root.current) + (event.angleDelta.y > 0 ? -1 : 1);
+            if (next >= 0 && next < names.length)
+                root.go(names[next]);
         }
     }
 
@@ -95,18 +112,25 @@ Rectangle {
         spacing: Appearance.wsGap
 
         Repeater {
-            model: root.present
+            model: [
+                {
+                    name: "",
+                    label: "󰋜"
+                },
+                ...root.present
+            ]
 
             delegate: Rectangle {
                 id: btn
 
                 required property var modelData
+                readonly property bool home: modelData.name === ""
                 readonly property bool active: root.shown === modelData.name
 
                 implicitWidth: lbl.implicitWidth + 16
                 implicitHeight: Appearance.pillHeight - 4
                 radius: 8
-                color: btn.active ? Appearance.tint(Appearance.mauve) : hov.hovered ? (root.zone.valid ? root.zone.pill : Appearance.surface0) : "transparent"
+                color: btn.active && !btn.home ? Appearance.tint(Appearance.mauve) : hov.hovered ? (root.zone.valid ? root.zone.pill : Appearance.surface0) : "transparent"
 
                 Text {
                     id: lbl
@@ -117,11 +141,14 @@ Rectangle {
                     font.bold: btn.active
                     renderType: Text.NativeRendering
                     color: {
-                        if (btn.active)
+                        // Mauve is for an open special workspace, so home does
+                        // not take it, only the plain foreground.
+                        if (btn.active && !btn.home)
                             return Appearance.mauve;
+                        const lit = btn.active || hov.hovered;
                         if (root.zone.valid)
-                            return hov.hovered ? root.zone.fg : root.zone.dim;
-                        return hov.hovered ? Appearance.text : Appearance.subtext1;
+                            return lit ? root.zone.fg : root.zone.dim;
+                        return lit ? Appearance.text : Appearance.subtext1;
                     }
                 }
 
@@ -130,7 +157,7 @@ Rectangle {
                 }
 
                 TapHandler {
-                    onTapped: Hyprland.dispatch(`hl.dsp.workspace.toggle_special("${btn.modelData.toggle}")`)
+                    onTapped: root.go(root.current === btn.modelData.name ? "" : btn.modelData.name)
                 }
             }
         }
