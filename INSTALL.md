@@ -133,14 +133,15 @@ Switch back to `Ctrl+Alt+F1` and log into Hyprland via `gtkgreet`!
 ## 5. Manual Post-Install Steps
 
 1. **GitHub CLI**: `gh auth login`
-2. **Sunshine / Moonlight Pairing**:
+2. **HackenProof MCP (Claude Code)**: get an API key at <https://dashboard.hackenproof.com/user/profile> and paste it into `~/.config/hackenproof/api-key` (created empty, mode 600, by `03-dotfiles.sh`; never commit it). Then reconnect from `/mcp`.
+3. **Sunshine / Moonlight Pairing**:
    - Visit `https://localhost:47990` and pair Moonlight.
    - If the stream is black under NVENC DMA-BUF, set `SUNSHINE_ENCODER="software"` in `~/.config/cachyos/config.env` and re-run `sudo ~/.config/cachyos/setup.sh system/06-virtual-screens.sh`.
-3. **Optional apps**:
+4. **Optional apps**:
    - **Google Antigravity IDE (`agy`)**: Install via AUR or <https://antigravity.google>.
    - **Burp Suite Community**: Unpack to `~/BurpSuiteCommunity/` (`burp` alias).
    - **EZVIZ Studio (Wine)**: Prefix at `~/.local/share/wineprefixes/ezviz` (`ezviz` / `ezvizK` aliases).
-4. **Wallpaper sync**: run `rclone config` and add a Google Drive remote named `google-drive`. `wallpapers-sync.timer` then mirrors its `Wallpapers` folder into `~/Wallpapers` every hour. It is one way: images that are not on Drive are deleted locally.
+5. **Wallpaper sync**: run `rclone config` and add a Google Drive remote named `google-drive`. `wallpapers-sync.timer` then mirrors its `Wallpapers` folder into `~/Wallpapers` every hour. It is one way: images that are not on Drive are deleted locally.
 
 ---
 

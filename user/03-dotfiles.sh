@@ -88,12 +88,48 @@ enable_statusline() {
 enable_statusline "$HOME/.claude/settings.json" "$HOME/.claude/statusline.sh"
 enable_statusline "$HOME/.gemini/antigravity-cli/settings.json" "$HOME/.gemini/antigravity-cli/statusline.sh"
 
+# HackenProof MCP server for Claude Code, in every project (user scope). ~/.claude.json
+# is rewritten by the CLI, so register through it. The API key stays out of the repo:
+# hackenproof-headers.sh reads it from ~/.config/hackenproof/api-key.
+link_file "$D/claude/mcp/hackenproof-headers.sh" "$HOME/.claude/mcp/hackenproof-headers.sh"
+
+register_claude_mcp() {
+  local name="$1" config="$2" claude="$HOME/.local/bin/claude"
+  if [ ! -x "$claude" ]; then
+    warn "Claude Code not installed; MCP server $name not registered"
+    return 0
+  fi
+  if [ -s "$HOME/.claude.json" ]; then
+    jq -e --arg n "$name" --argjson c "$config" '.mcpServers[$n] == $c' "$HOME/.claude.json" >/dev/null && return 0
+    if jq -e --arg n "$name" '.mcpServers[$n] != null' "$HOME/.claude.json" >/dev/null; then
+      "$claude" mcp remove --scope user "$name" >/dev/null || { warn "could not replace MCP server $name"; return 0; }
+    fi
+  fi
+  if "$claude" mcp add-json --scope user "$name" "$config" >/dev/null; then
+    log "registered MCP server $name in Claude Code (user scope)"
+  else
+    warn "could not register MCP server $name"
+  fi
+}
+register_claude_mcp hackenproof "$(jq -nc --arg h "$HOME/.claude/mcp/hackenproof-headers.sh" \
+  '{type: "http", url: "https://mcp.hackenproof.com/mcp", headersHelper: $h}')"
+
+HACKENPROOF_KEY="${XDG_CONFIG_HOME:-$HOME/.config}/hackenproof/api-key"
+if [ ! -e "$HACKENPROOF_KEY" ]; then
+  install -d -m 700 "$(dirname "$HACKENPROOF_KEY")"
+  install -m 600 /dev/null "$HACKENPROOF_KEY"
+fi
+if [ ! -s "$HACKENPROOF_KEY" ]; then
+  warn "HackenProof MCP has no API key: get one at https://dashboard.hackenproof.com/user/profile and paste it into $HACKENPROOF_KEY"
+fi
+
 log "Setting executable permissions on all user & hyprland scripts"
 chmod +x \
   "$D/hypr/randomizeWallpapers.sh" \
   "$D"/hypr/scripts/*.sh \
   "$D"/quickshell/scripts/*.sh \
   "$D/claude/statusline.sh" \
+  "$D/claude/mcp/hackenproof-headers.sh" \
   "$D/antigravity/statusline.sh" \
   "$S"/*.sh \
   "$REPO_DIR"/user/bin/*
