@@ -116,7 +116,7 @@ What this does:
 - `01-packages.sh`: Installs official + CachyOS/AUR packages (`sunshine`, `dotool`, `localsend-bin`, `unified-remote-server`, `brave-bin`, `google-chrome`, `ckbcomp`, `blobdrop`, `mdcat`, `discordo-git`, optional `medusa`/`android-studio`), sets `cap_sys_admin+p` on `sunshine`, symlinks `/usr/local/bin/urserver`, and compiles the `valen-dvorak-alt-intl` TTY console keymap with `ckbcomp`.
 - `02-custom-tools.sh`: Builds patched `wvkbd-mobintl` from source, installs Atlas, Foundry + `foundry-zksync` (`foundry-toolchain`), Agave + Anchor, `fnm`, Go recon tools, `uv` tools (`solc-select`, `slither-analyzer`, `neovim-remote`), `ngrok`, and Claude Code.
 - `03-dotfiles.sh`: Out-of-store symlinks every config from `~/.config/cachyos/dotfiles/` (backing up any pre-existing file to `*.backup.<ts>`).
-- `04-services-dconf.sh`: Installs `~/.local/bin/{vkbd-session,vkbd-toggle}`, enables user systemd units (`hyprpolkitagent`, `urserver`, plus `ibus.service` launched by Hyprland), and applies IBus `dconf` settings.
+- `04-services-dconf.sh`: Installs `~/.local/bin/{vkbd-session,vkbd-toggle}`, enables user systemd units (`hyprpolkitagent`, `urserver`, the hourly `wallpapers-sync.timer`, plus `ibus.service` launched by Hyprland), and applies IBus `dconf` settings.
 - `05-dev-bootstrap.sh`: Clones `~/.config/nvim`, installs `~/.npm-global` Solidity/VSCode LSPs, creates `~/Wallpapers/Games` and `~/Screenshots`, and checks `gh`/`rclone` auth.
 
 Verify the Hyprland symlink landed:
@@ -140,6 +140,7 @@ Switch back to `Ctrl+Alt+F1` and log into Hyprland via `gtkgreet`!
    - **Google Antigravity IDE (`agy`)**: Install via AUR or <https://antigravity.google>.
    - **Burp Suite Community**: Unpack to `~/BurpSuiteCommunity/` (`burp` alias).
    - **EZVIZ Studio (Wine)**: Prefix at `~/.local/share/wineprefixes/ezviz` (`ezviz` / `ezvizK` aliases).
+4. **Wallpaper sync**: run `rclone config` and add a Google Drive remote named `google-drive`. `wallpapers-sync.timer` then mirrors its `Wallpapers` folder into `~/Wallpapers` every hour. It is one way: images that are not on Drive are deleted locally.
 
 ---
 

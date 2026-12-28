@@ -15,6 +15,8 @@ install -m 0755 "$REPO_DIR/user/bin/vkbd-toggle"  "$HOME/.local/bin/vkbd-toggle"
 U="$REPO_DIR/dotfiles/systemd-user"
 link_file "$U/ibus.service"                 "$HOME/.config/systemd/user/ibus.service"
 link_file "$U/urserver.service"             "$HOME/.config/systemd/user/urserver.service"
+link_file "$U/wallpapers-sync.service"      "$HOME/.config/systemd/user/wallpapers-sync.service"
+link_file "$U/wallpapers-sync.timer"        "$HOME/.config/systemd/user/wallpapers-sync.timer"
 link_file "$U/hyprpolkitagent-restart.conf" "$HOME/.config/systemd/user/hyprpolkitagent.service.d/restart.conf"
 
 if systemctl --user show-environment >/dev/null 2>&1; then
@@ -23,6 +25,7 @@ if systemctl --user show-environment >/dev/null 2>&1; then
   if [ -x /usr/local/bin/urserver ]; then
     systemctl --user enable --now urserver.service || true
   fi
+  systemctl --user enable --now wallpapers-sync.timer || warn "could not enable wallpapers-sync.timer"
   # Note: ibus.service is intentionally NOT enabled — hyprland.lua starts it
   # after dbus-update-activation-environment so it inherits WAYLAND_DISPLAY.
 else

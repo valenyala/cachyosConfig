@@ -1,0 +1,9 @@
+[Unit]
+Description=Mirror the Google Drive Wallpapers folder hourly
+
+[Timer]
+OnStartupSec=2min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target

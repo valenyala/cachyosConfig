@@ -1,0 +1,11 @@
+[Unit]
+Description=Mirror the Google Drive Wallpapers folder into ~/Wallpapers
+# Skipped, not failed, until `rclone config` has been run on a fresh install.
+ConditionPathExists=%h/.config/rclone/rclone.conf
+
+[Service]
+Type=oneshot
+# One way, Drive -> here: an image that is not on Drive is deleted locally.
+# The filter is the set of extensions randomizeWallpapers.sh picks from, and
+# anything else is left alone on both sides.
+ExecStart=/usr/bin/rclone sync google-drive:Wallpapers %h/Wallpapers --ignore-case --include "*.{png,jpg,jpeg,webp}" -v
