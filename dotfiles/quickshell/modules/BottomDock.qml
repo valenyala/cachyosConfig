@@ -178,7 +178,7 @@ PanelWindow {
         // Square where it meets the screen edge.
         bottomLeftRadius: 0
         bottomRightRadius: 0
-        color: Qt.rgba(Appearance.base.r, Appearance.base.g, Appearance.base.b, 0.92)
+        color: Appearance.base
         border.width: 1
         border.color: Appearance.surface0
 

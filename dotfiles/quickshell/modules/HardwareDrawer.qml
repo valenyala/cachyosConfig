@@ -25,7 +25,7 @@ ColumnLayout {
         bar: root.bar
         text: `󰢮 ${SysInfo.gpu}%`
         fg: root.zone.valid ? root.zone.fg : Appearance.peach
-        color: root.zone.valid ? root.zone.pill : Appearance.tint(Appearance.peach)
+        color: root.zone.valid ? root.zone.panel : Appearance.solid(Appearance.peach)
     }
 
     Pill {
@@ -33,7 +33,7 @@ ColumnLayout {
         bar: root.bar
         text: `󰍛 ${SysInfo.mem}G`
         fg: root.zone.valid ? root.zone.fg : Appearance.lavender
-        color: root.zone.valid ? root.zone.pill : Appearance.tint(Appearance.lavender)
+        color: root.zone.valid ? root.zone.panel : Appearance.solid(Appearance.lavender)
     }
 
     Pill {
@@ -49,8 +49,8 @@ ColumnLayout {
 
         color: {
             if (root.zone.valid)
-                return root.zone.pill;
-            return Appearance.tint(SysInfo.netConnected ? Appearance.teal : Appearance.red);
+                return root.zone.panel;
+            return Appearance.solid(SysInfo.netConnected ? Appearance.teal : Appearance.red);
         }
     }
 }

@@ -40,6 +40,7 @@ QtObject {
     // content in one case, the workspace buttons in the other -- where `faint`
     // reads poorly and the full pill opacity does not.
     readonly property color center: Qt.rgba(base.r, base.g, base.b, 0.60)
-    // The calendar is a panel rather than a pill, so it is nearly opaque.
-    readonly property color panel: Qt.rgba(base.r, base.g, base.b, 0.92)
+    // Everything that drops out of the bar on hover. Opaque, because what is
+    // behind a drawer is usually a window full of text rather than wallpaper.
+    readonly property color panel: root.base
 }

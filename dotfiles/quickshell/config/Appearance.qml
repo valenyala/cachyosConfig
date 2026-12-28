@@ -129,4 +129,10 @@ Singleton {
     function tint(c: color): color {
         return Qt.rgba(c.r, c.g, c.b, 0.4);
     }
+
+    // The same tint made opaque, for the pills in the hover drawers. Not simply
+    // the accent at full strength: that is also the colour of the text on it.
+    function solid(c: color): color {
+        return Qt.tint(root.base, root.tint(c));
+    }
 }

@@ -44,7 +44,7 @@ ColumnLayout {
         color: {
             if (button.hovered)
                 return button.base;
-            return root.zone.valid ? root.zone.pill : Appearance.tint(button.accent);
+            return root.zone.valid ? root.zone.panel : Appearance.solid(button.accent);
         }
 
         TapHandler {
