@@ -11,6 +11,7 @@ mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user/hyprpolkitagent.service.
 install -m 0755 "$REPO_DIR/user/bin/vkbd-session" "$HOME/.local/bin/vkbd-session"
 install -m 0755 "$REPO_DIR/user/bin/vkbd-toggle"  "$HOME/.local/bin/vkbd-toggle"
 install -m 0755 "$REPO_DIR/user/bin/downloads-split-images" "$HOME/.local/bin/downloads-split-images"
+install -m 0755 "$REPO_DIR/user/bin/downloads-upload-images" "$HOME/.local/bin/downloads-upload-images"
 
 # Link systemd --user units & drop-ins
 U="$REPO_DIR/dotfiles/systemd-user"

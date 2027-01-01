@@ -10,10 +10,9 @@ StartLimitBurst=5
 
 [Service]
 Type=oneshot
-# copy only adds: nothing is deleted on either side, and a file already on
-# Drive is never overwritten.
-ExecStart=/usr/bin/rclone copy %h/Downloads/Mobile-Wallpaper "google-drive:Mobile wallpapers" --ignore-existing -v
-ExecStart=/usr/bin/rclone copy %h/Downloads/Wallpaper google-drive:Wallpapers --ignore-existing -v
+# Nothing on Drive is deleted or overwritten; the local images are deleted once
+# uploaded.
+ExecStart=%h/.local/bin/downloads-upload-images
 # A missed midnight runs at login, maybe before the network is up.
 Restart=on-failure
 RestartSec=5min

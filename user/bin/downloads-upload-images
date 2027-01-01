@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# downloads-upload-images: move the images sorted by downloads-split-images to Drive.
+#   ~/Downloads/Mobile-Wallpaper -> Mobile wallpapers/Mobile-Wallpaper-2027-01-01/
+#                                   (a folder named after the day of the upload)
+#   ~/Downloads/Wallpaper        -> Wallpapers/
+# A local image is deleted once Drive has it. One whose name is already anywhere
+# under the Drive folder is not uploaded again: it is deleted if the contents
+# match, and kept with a warning if not. Nothing new means no dated folder.
+# Run daily by downloads-upload.timer. --dry-run changes nothing.
+set -euo pipefail
+export LC_ALL=C.UTF-8
+
+dry=()
+case "${1:-}" in
+  "") ;;
+  --dry-run) dry=(--dry-run) ;;
+  *) echo "usage: ${0##*/} [--dry-run]" >&2; exit 2 ;;
+esac
+
+# upload SRC DEST [SUBFOLDER]: move the images in SRC to DEST, or to its SUBFOLDER.
+upload() {
+  local src="$1" dest="$2" target="$2${3:+/$3}"
+  local listing line name md5
+  local -A on_drive=()
+  local -a new=()
+
+  [ -d "$src" ] || { echo "nothing to upload: $src does not exist"; return 0; }
+
+  # Does nothing if it exists; listing a missing folder would be an error.
+  rclone mkdir "$dest" "${dry[@]}"
+
+  # A plain assignment, so that a failed listing stops the script here instead of
+  # looking like an empty Drive and uploading everything again.
+  listing="$(rclone lsf -R --files-only --format hp --hash MD5 --separator / "$dest")"
+
+  # Each line is MD5/path; keep the MD5s per file name.
+  while IFS= read -r line; do
+    [ -n "$line" ] && on_drive["${line##*/}"]+=" ${line%%/*} "
+  done <<<"$listing"
+
+  while IFS= read -r -d '' name; do
+    if [ -z "${on_drive["$name"]:-}" ]; then
+      new+=("$name")
+      continue
+    fi
+    md5="$(md5sum <"$src/$name")"
+    if [[ "${on_drive["$name"]}" != *" ${md5%% *} "* ]]; then
+      echo "kept, Drive has a different image with this name: $src/$name" >&2
+    elif [ "${#dry[@]}" -gt 0 ]; then
+      echo "already on Drive, would delete: $src/$name"
+    else
+      rm -- "$src/$name"
+      echo "already on Drive, deleted: $src/$name"
+    fi
+  done < <(find "$src" -maxdepth 1 -type f -printf '%f\0')
+
+  [ "${#new[@]}" -gt 0 ] || { echo "nothing new to upload in $src"; return 0; }
+
+  # move deletes each local file only after its upload has been verified.
+  rclone move "$src" "$target" \
+    --files-from-raw <(printf '%s\n' "${new[@]}") --ignore-existing -v "${dry[@]}"
+}
+
+upload "$HOME/Downloads/Mobile-Wallpaper" "google-drive:Mobile wallpapers" "Mobile-Wallpaper-$(date +%F)"
+upload "$HOME/Downloads/Wallpaper" "google-drive:Wallpapers"
