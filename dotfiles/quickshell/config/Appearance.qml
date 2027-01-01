@@ -88,14 +88,15 @@ Singleton {
     readonly property var trayHidden: ["ibus-ui-gtk3"]
 
     // The same list, matched against a tray item's `title` instead. This exists
-    // for apps that do not give themselves a stable id: sunshine registers as
+    // for apps that do not give themselves a stable id: older sunshine used
     // `trayid<pid>`, so it lands on a different id every launch and cannot be
-    // named in trayHidden above.
+    // named in trayHidden above. Matching is case-sensitive, and newer builds
+    // title themselves `Sunshine`, hence both spellings.
     //
     // sunshine is hidden because the bar already has it: the StatusPill in
     // zone-r reads sunshine-status and toggles the stream, which is the only
     // thing the tray icon was being clicked for.
-    readonly property var trayHiddenTitles: ["sunshine"]
+    readonly property var trayHiddenTitles: ["Sunshine", "sunshine"]
 
     // Window titles were `:limit-width 30` in eww. Elision needs a pixel width,
     // so this is 30 characters' worth of the monospace face, measured once in
