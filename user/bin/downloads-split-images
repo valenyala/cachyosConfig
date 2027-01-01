@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# downloads-split-images: sort the images at the top level of ~/Downloads.
+# Vertical ones go to Mobile-Wallpaper, the rest (square included) to Wallpaper.
+# Only names without real words count (Ha0wIT1aMAAp1vR.jpeg); anything with a
+# word in its name (channels4_profile.jpg) stays where it is.
+# Run hourly by downloads-split.timer; downloads-upload.timer sends both to Drive.
+set -euo pipefail
+shopt -s nullglob nocaseglob
+
+# has_word NAME: true if the name holds an English or Spanish word of 4+ letters,
+# or any non-ASCII text (Chinese titles, accents), which random names never have.
+# Shorter words turn up by chance in random names, so they do not count.
+es_dic=/usr/share/hunspell/es_UY.dic
+dicts=""
+for d in en_US es_UY; do
+  if [ -e "/usr/share/hunspell/$d.dic" ]; then
+    dicts="${dicts:+$dicts,}$d"
+  else
+    echo "warning: hunspell dictionary $d is missing, its words are not detected" >&2
+  fi
+done
+[ -n "$dicts" ] && command -v hunspell >/dev/null || { echo "hunspell or its dictionaries are missing" >&2; exit 1; }
+
+has_word() {
+  local -x LC_ALL=C.UTF-8
+  local runs
+  [[ "$1" == *[![:ascii:]]* ]] && return 0
+  # Twitter/X media IDs (with an optional copy number) are random by definition.
+  [[ "$1" =~ ^[A-Z][A-Za-z0-9_-]{8}A[A-Z][A-Za-z0-9_-]{4}(-[0-9]+|\ ?\([0-9]+\))?$ ]] && return 1
+  # Letter runs in normal casing only (word, Word, WORD, TwoWords); mixed-up
+  # casing such as "aMAAp" is noise.
+  runs="$(grep -oE '[A-Za-z]+' <<<"$1" | grep -xE '[A-Z]{4,}|[A-Z]?[a-z]+([A-Z][a-z]+)*' |
+    sed -E 's/([a-z])([A-Z])/\1\n\2/g' | grep -xE '[A-Za-z]{4,}')" || return 1
+  # hunspell prints a harmless "Failure loading aff file" for es_UY.
+  [ -n "$(printf '%s\n%s\n' "$runs" "${runs,,}" | hunspell -i UTF-8 -d "$dicts" -G 2>/dev/null)" ] && return 0
+  # File names often drop accents (cedula, imagenes), which hunspell rejects, so
+  # also compare with the Spanish word list without accents, singular or plural.
+  [ -e "$es_dic" ] || return 1
+  printf '%s\n' "${runs,,}" | sed -E 'p; s/s$//p; s/e$//' | grep -xE '[a-z]{4,}' |
+    grep -qxFf - <(sed 's#/.*##; y/áéíóúüñÁÉÍÓÚÜÑ/aeiouunAEIOUUN/' "$es_dic")
+}
+
+src="${1:-$HOME/Downloads}"
+mkdir -p "$src/Mobile-Wallpaper" "$src/Wallpaper"
+
+for f in "$src"/*.{png,jpg,jpeg,webp,avif,heic,bmp,gif}; do
+  [ -f "$f" ] && [ ! -L "$f" ] || continue
+  name="${f##*/}"
+
+  # ID card scans: never let these reach Drive or the wallpaper rotation.
+  case "$name" in CI_*) continue ;; esac
+
+  has_word "${name%.*}" && continue
+
+  # Written to in the last minute: may still be downloading.
+  [ -n "$(find "$src" -maxdepth 1 -samefile "$f" -mmin +1)" ] || continue
+
+  # Read through stdin, since magick gives %, : and [] in file names a meaning.
+  # -auto-orient applies the EXIF rotation, so the size is the one you see.
+  if ! size="$(magick '-[0]' -auto-orient -format '%w %h' info: <"$f" 2>/dev/null)"; then
+    echo "skipped, not a readable image: $name" >&2
+    continue
+  fi
+  read -r w h <<<"$size"
+  if [ "$h" -gt "$w" ]; then dest="$src/Mobile-Wallpaper"; else dest="$src/Wallpaper"; fi
+
+  # Never overwrite: a taken name gets a numeric suffix.
+  target="$dest/$name" n=1
+  while [ -e "$target" ]; do
+    target="$dest/${name%.*}-$n.${name##*.}"
+    n=$((n + 1))
+  done
+  mv -n -- "$f" "$target"
+  echo "$name -> ${target#"$src"/}"
+done

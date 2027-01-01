@@ -10,6 +10,7 @@ mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user/hyprpolkitagent.service.
 # Install user helper binaries
 install -m 0755 "$REPO_DIR/user/bin/vkbd-session" "$HOME/.local/bin/vkbd-session"
 install -m 0755 "$REPO_DIR/user/bin/vkbd-toggle"  "$HOME/.local/bin/vkbd-toggle"
+install -m 0755 "$REPO_DIR/user/bin/downloads-split-images" "$HOME/.local/bin/downloads-split-images"
 
 # Link systemd --user units & drop-ins
 U="$REPO_DIR/dotfiles/systemd-user"
@@ -17,6 +18,10 @@ link_file "$U/ibus.service"                 "$HOME/.config/systemd/user/ibus.ser
 link_file "$U/urserver.service"             "$HOME/.config/systemd/user/urserver.service"
 link_file "$U/wallpapers-sync.service"      "$HOME/.config/systemd/user/wallpapers-sync.service"
 link_file "$U/wallpapers-sync.timer"        "$HOME/.config/systemd/user/wallpapers-sync.timer"
+link_file "$U/downloads-split.service"      "$HOME/.config/systemd/user/downloads-split.service"
+link_file "$U/downloads-split.timer"        "$HOME/.config/systemd/user/downloads-split.timer"
+link_file "$U/downloads-upload.service"     "$HOME/.config/systemd/user/downloads-upload.service"
+link_file "$U/downloads-upload.timer"       "$HOME/.config/systemd/user/downloads-upload.timer"
 link_file "$U/hyprpolkitagent-restart.conf" "$HOME/.config/systemd/user/hyprpolkitagent.service.d/restart.conf"
 
 if systemctl --user show-environment >/dev/null 2>&1; then
@@ -26,6 +31,7 @@ if systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user enable --now urserver.service || true
   fi
   systemctl --user enable --now wallpapers-sync.timer || warn "could not enable wallpapers-sync.timer"
+  systemctl --user enable --now downloads-split.timer downloads-upload.timer || warn "could not enable the downloads timers"
   # Note: ibus.service is intentionally NOT enabled — hyprland.lua starts it
   # after dbus-update-activation-environment so it inherits WAYLAND_DISPLAY.
 else

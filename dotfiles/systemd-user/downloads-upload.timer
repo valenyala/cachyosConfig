@@ -1,0 +1,10 @@
+[Unit]
+Description=Upload the sorted ~/Downloads wallpapers daily at midnight
+
+[Timer]
+OnCalendar=*-*-* 00:00:00
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

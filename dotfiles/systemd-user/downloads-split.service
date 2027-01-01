@@ -1,0 +1,6 @@
+[Unit]
+Description=Sort images in ~/Downloads into Mobile-Wallpaper and Wallpaper
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/downloads-split-images

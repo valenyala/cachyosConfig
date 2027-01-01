@@ -1,0 +1,19 @@
+[Unit]
+Description=Upload the sorted ~/Downloads wallpapers to Google Drive
+# Skipped, not failed, until `rclone config` has been run on a fresh install.
+ConditionPathExists=%h/.config/rclone/rclone.conf
+# Sort first, so the midnight upload includes the last hour's downloads.
+Wants=downloads-split.service
+After=downloads-split.service
+StartLimitIntervalSec=2h
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+# copy only adds: nothing is deleted on either side, and a file already on
+# Drive is never overwritten.
+ExecStart=/usr/bin/rclone copy %h/Downloads/Mobile-Wallpaper "google-drive:Mobile wallpapers" --ignore-existing -v
+ExecStart=/usr/bin/rclone copy %h/Downloads/Wallpaper google-drive:Wallpapers --ignore-existing -v
+# A missed midnight runs at login, maybe before the network is up.
+Restart=on-failure
+RestartSec=5min

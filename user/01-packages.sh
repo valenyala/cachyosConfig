@@ -14,7 +14,7 @@ sudo pacman -S --needed --noconfirm \
   grim slurp wl-clipboard wtype \
   dunst libnotify playerctl brightnessctl pavucontrol network-manager-applet \
   xdg-utils gnome-themes-extra acl openvpn \
-  firefox calibre libreoffice-fresh hunspell-en_us vlc obsidian \
+  firefox calibre libreoffice-fresh hunspell-en_us hunspell-es_uy vlc obsidian \
   wine winetricks \
   android-tools scrcpy \
   zathura zathura-pdf-mupdf poppler \
