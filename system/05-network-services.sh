@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 05-network-services.sh — Avahi mDNS (+ nsswitch.conf), Deskflow, and CachyOS default ufw LAN firewall.
+# 05-network-services.sh — Avahi mDNS (+ nsswitch.conf), Deskflow, CachyOS default ufw LAN firewall, and sshd.
 # Ported from nixos/mdns.nix, nixos/localsend.nix, nixos/deskflow.nix, nixos/urserver.nix, lib/lan.nix.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -37,6 +37,9 @@ ufw default allow outgoing >/dev/null
 # Avahi / mDNS
 ufw allow 5353/udp comment 'mDNS' >/dev/null
 
+# SSH (LAN only)
+ufw allow from "$LAN_SUBNET" to any port 22 proto tcp comment 'SSH (LAN)' >/dev/null
+
 # LocalSend (LAN only)
 ufw allow from "$LAN_SUBNET" to any port 53317 proto tcp comment 'LocalSend (LAN)' >/dev/null
 ufw allow from "$LAN_SUBNET" to any port 53317 proto udp comment 'LocalSend (LAN)' >/dev/null
@@ -63,4 +66,9 @@ systemctl enable --now ufw.service
 ufw --force enable >/dev/null
 ufw reload >/dev/null
 
-ok "Network services and ufw LAN firewall configured."
+# 4. OpenSSH server (after the firewall, so port 22 is only ever open to the LAN)
+log "Enabling sshd"
+pacman_install openssh
+systemctl enable --now sshd.service
+
+ok "Network services, ufw LAN firewall, and sshd configured."
