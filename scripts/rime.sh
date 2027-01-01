@@ -11,6 +11,9 @@
 # `hyprctl eval`, not `hyprctl keyword`, and one call rather than two: see the
 # matching comment in dvorak.sh for both.
 hyprctl eval 'hl.config({ input = { kb_layout = "us", kb_variant = "dvorak-alt-intl" } })' >/dev/null
+# Off for rime: it has no layout of its own, so ibus keeps the one set by the
+# xkb:us::eng line below. dvorak.sh turns this on, and why is explained there.
+gsettings set org.freedesktop.ibus.general use-system-keyboard-layout false
 ibus engine xkb:us::eng
 ibus engine rime
 

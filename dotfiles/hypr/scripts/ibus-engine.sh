@@ -18,6 +18,13 @@ set -u
 want=$(cat "$XDG_RUNTIME_DIR/ibus-last-engine" 2>/dev/null)
 [ -n "$want" ] || want="xkb:us:dvorak-alt-intl:eng"
 
+# Same setting dvorak.sh and rime.sh flip. It persists in dconf, so a login after
+# a session that ended in rime would otherwise lose valen's AltGr accents.
+case "$want" in
+  rime) gsettings set org.freedesktop.ibus.general use-system-keyboard-layout false ;;
+  *)    gsettings set org.freedesktop.ibus.general use-system-keyboard-layout true ;;
+esac
+
 # rime loads its schemas on first select and can need a few seconds behind a
 # cold daemon, so keep trying until the engine actually sticks. Checking the
 # result matters: `ibus engine rime` exits 0 well before rime is ready.
@@ -28,5 +35,6 @@ for _ in $(seq 1 15); do
 done
 
 # rime never came up; leave a usable keyboard rather than a half-set engine.
+gsettings set org.freedesktop.ibus.general use-system-keyboard-layout true
 ibus engine xkb:us:dvorak-alt-intl:eng 2>/dev/null
 exit 0
