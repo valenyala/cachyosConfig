@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 02-custom-tools.sh — Build/install patched wvkbd, Atlas, Foundry (+ zksync dispatcher),
-# Agave Solana CLI + Anchor, fnm, aderyn, Go recon tools, uv CLI tools, ngrok, and Claude Code.
+# Agave Solana CLI + Anchor, fnm, aderyn, Go recon tools, uv CLI tools, ngrok, smear, and Claude Code.
 # Ported from pkgs/* and programs/{desktop/keyboard,ai,solana,security,nvim,shell/*}.nix.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -182,6 +182,21 @@ if ! command -v aderyn >/dev/null 2>&1; then
     && tar -xJf "$tmpdir/aderyn.tar.xz" -C "$tmpdir" \
     && install -m 0755 "$(find "$tmpdir" -type f -name aderyn | head -n 1)" "$HOME/.local/bin/aderyn" \
     || warn "aderyn download failed"
+  rm -rf "$tmpdir"
+fi
+
+# ---------------------------------------------------------------------------
+# 8c. smear (ffmpeg-compatible CLI; falls back to the packaged ffmpeg)
+# ---------------------------------------------------------------------------
+if [ ! -x "$HOME/.local/bin/smear" ]; then
+  log "Installing smear v${SMEAR_VERSION} into ~/.local/bin"
+  tmpdir="$(mktemp -d)"
+  curl -fsSL -o "$tmpdir/smear.tar.gz" \
+    "https://github.com/alecharmon/smear/releases/download/v${SMEAR_VERSION}/smear-linux-x86_64.tar.gz" \
+    && echo "${SMEAR_SHA256}  $tmpdir/smear.tar.gz" | sha256sum -c --quiet - \
+    && tar -xzf "$tmpdir/smear.tar.gz" -C "$tmpdir" \
+    && PREFIX="$HOME/.local" "$tmpdir/smear-linux-x86_64/install.sh" \
+    || warn "smear install failed"
   rm -rf "$tmpdir"
 fi
 

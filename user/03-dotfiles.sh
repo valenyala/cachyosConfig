@@ -66,6 +66,7 @@ link_file "$D/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
 link_file "$D/claude/tmp-cleanup.sh" "$HOME/.claude/tmp-cleanup.sh"
 link_file "$D/claude/skills/uv-python/SKILL.md" "$HOME/.claude/skills/uv-python/SKILL.md"
 link_file "$D/claude/skills/cli-anything-libreoffice/SKILL.md" "$HOME/.claude/skills/cli-anything-libreoffice/SKILL.md"
+link_file "$D/claude/skills/smear/SKILL.md" "$HOME/.claude/skills/smear/SKILL.md"
 link_file "$D/claude/skills/immunefi-report/SKILL.md" "$HOME/.claude/skills/immunefi-report/SKILL.md"
 link_file "$D/claude/skills/immunefi-recon/SKILL.md" "$HOME/.claude/skills/immunefi-recon/SKILL.md"
 for f in "$D"/claude/skills/immunefi-recon/scripts/*.py; do
