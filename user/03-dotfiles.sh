@@ -62,6 +62,8 @@ done
 
 # Claude & Antigravity statuslines + skills
 link_file "$D/claude/statusline.sh" "$HOME/.claude/statusline.sh"
+link_file "$D/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+link_file "$D/claude/tmp-cleanup.sh" "$HOME/.claude/tmp-cleanup.sh"
 link_file "$D/claude/skills/uv-python/SKILL.md" "$HOME/.claude/skills/uv-python/SKILL.md"
 link_file "$D/claude/skills/cli-anything-libreoffice/SKILL.md" "$HOME/.claude/skills/cli-anything-libreoffice/SKILL.md"
 link_file "$D/claude/skills/immunefi-report/SKILL.md" "$HOME/.claude/skills/immunefi-report/SKILL.md"
@@ -87,6 +89,21 @@ enable_statusline() {
 }
 enable_statusline "$HOME/.claude/settings.json" "$HOME/.claude/statusline.sh"
 enable_statusline "$HOME/.gemini/antigravity-cli/settings.json" "$HOME/.gemini/antigravity-cli/statusline.sh"
+
+# Claude Code SessionEnd hook that deletes the session's .tmp folder. Appended only
+# if missing, so other hooks in settings.json are kept.
+enable_claude_tmp_cleanup() {
+  local settings="$HOME/.claude/settings.json" script="$HOME/.claude/tmp-cleanup.sh" merged
+  if ! merged="$(jq --arg c "$script" 'if any(.hooks.SessionEnd[]?.hooks[]?; .command == $c) then .
+      else .hooks.SessionEnd += [{hooks: [{type: "command", command: $c, timeout: 10}]}] end' "$settings")"; then
+    warn "Could not parse $settings; .tmp cleanup hook not enabled"
+    return 0
+  fi
+  [ "$merged" = "$(jq . "$settings")" ] && return 0
+  printf '%s\n' "$merged" > "$settings"
+  log "enabled the .tmp cleanup hook in $settings"
+}
+enable_claude_tmp_cleanup
 
 # HackenProof MCP server for Claude Code, in every project (user scope). ~/.claude.json
 # is rewritten by the CLI, so register through it. The API key stays out of the repo:
@@ -129,6 +146,7 @@ chmod +x \
   "$D"/hypr/scripts/*.sh \
   "$D"/quickshell/scripts/*.sh \
   "$D/claude/statusline.sh" \
+  "$D/claude/tmp-cleanup.sh" \
   "$D/claude/mcp/hackenproof-headers.sh" \
   "$D/antigravity/statusline.sh" \
   "$S"/*.sh \
